@@ -62,7 +62,7 @@ class PiProviderTests(unittest.TestCase):
                 self.assertNotIn(".pi/agent/models.json", managed.splitlines())
                 data["llmProxyBaseUrl"] = "http://proxy.test:1/"
                 providers = self.render("models.json", data)["providers"]
-                self.assertEqual(len(providers), 4)
+                self.assertEqual(len(providers), 5)
                 self.assertNotIn("deepseek", providers)
                 settings = self.render("settings.json", data)
                 self.assertNotIn("deepseek/*", settings["enabledModels"])
@@ -80,13 +80,14 @@ class PiProviderTests(unittest.TestCase):
                     "api": "openai-completions",
                     "apiKey": key,
                 })
-                self.assertEqual(len(providers), 5 if proxy else 1)
+                self.assertEqual(len(providers), 6 if proxy else 1)
                 settings = self.render("settings.json", data)
                 expected_scope = ["deepseek/*"]
                 if proxy:
                     expected_scope = [
                         "amd-anthropic/*", "amd-openai/*",
                         "amd-openai-dvue/*", "amd-openai-pdue/*",
+                        "amd-gemini/*",
                         *expected_scope,
                     ]
                 self.assertEqual(settings["enabledModels"], expected_scope)

@@ -51,6 +51,13 @@
       "metadataUrl": "https://models.dev/api.json",
       "metadataProvider": "anthropic",
       "apiKey": "dummy"
+    },
+    "amd-gemini": {
+      "baseUrl": "{{ $llmProxyBaseUrl }}/amd-llm-api/Unified/v1/",
+      "api": "openai-completions",
+      "discoverModels": true,
+      "modelIdRegex": "^gemini-",
+      "apiKey": "dummy"
     }
 {{- end }}
 {{- if $deepseekApiKey }}

@@ -127,7 +127,10 @@ local function pick_clangd()
 	return nil
 end
 
-local clangd_cmd = pick_clangd()
+-- Set to true to re-enable LSP servers (clangd, pyright).
+local enable_lsp = false
+
+local clangd_cmd = enable_lsp and pick_clangd()
 if clangd_cmd then
 	vim.lsp.config('clangd', {
 		cmd = { clangd_cmd },
@@ -136,7 +139,7 @@ if clangd_cmd then
 	vim.lsp.enable('clangd')
 end
 
-if vim.fn.executable('pyright-langserver') == 1 then
+if enable_lsp and vim.fn.executable('pyright-langserver') == 1 then
 	vim.lsp.config('pyright', {
 		cmd = { 'pyright-langserver', '--stdio' },
 		filetypes = { 'python' },

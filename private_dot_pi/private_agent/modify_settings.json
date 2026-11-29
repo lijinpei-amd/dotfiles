@@ -96,7 +96,8 @@
     "amd-anthropic/*",
     "amd-openai/*",
     "amd-openai-dvue/*",
-    "amd-openai-pdue/*"
+    "amd-openai-pdue/*",
+    "amd-gemini/*"
   ],
   "packages": [
     "https://github.com/ayghri/i-have-adhd",

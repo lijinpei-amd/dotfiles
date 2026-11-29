@@ -122,7 +122,7 @@
 {{- $state = regexReplaceAll "\n+$" (join "\n" $state) "" -}}
 model_provider = "amd_llm_dvue"
 personality = "pragmatic"
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "xhigh"
 service_tier = "default"
 
