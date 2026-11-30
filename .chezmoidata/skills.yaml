@@ -25,7 +25,7 @@ agentSkills:
   # The mattpocock-skills plugin's list, from its .claude-plugin/plugin.json
   # (1.3.2); the repository also holds in-progress and misc skills.
   mattpocock/skills:
-    commit: 5863806dd4e15c63174bee4e7515a4256792ecfa  # main on 2026-11-17
+    commit: 255351f0a1d3a3a1b6fcf87200c1110f5e8c5777  # main on 2026-11-30
     skills:
       - ask-matt
       - diagnosing-bugs
@@ -66,7 +66,7 @@ agentSkills:
   # submodules (perfetto, opencode, rccl's dependencies) add some 6 minutes to
   # the clone and hold none of these skills.
   ROCm/rocm-systems:
-    commit: eeb5a576604afb6bba3919b17108df18218b7694  # develop on 2026-11-06
+    commit: 9786a83ee4dca600a3b54b5aae1ddce627d0ad19  # develop on 2026-11-30
     submodules: false
     skills:
       # projects/rocprofiler-sdk/skills
