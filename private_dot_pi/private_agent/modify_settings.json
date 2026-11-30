@@ -100,7 +100,6 @@
     "amd-gemini/*"
   ],
   "packages": [
-    "https://github.com/ayghri/i-have-adhd",
     "git:github.com/DietrichGebert/ponytail",
     "npm:pi-subagents",
     {

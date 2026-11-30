@@ -1,7 +1,9 @@
 {{- /* The jinpei-skills, mattpocock-skills, and document-skills plugins, and
        pi's jinpei-skills package, are now skills listed in
-       .chezmoidata/skills.yaml, and the Claude, Codex, and pi settings no
-       longer enable them. This removes what earlier applies left installed. It
+       .chezmoidata/skills.yaml; the i-have-adhd plugin and pi package are
+       dropped. The Claude, Codex, and pi settings no longer enable them. This
+       removes what earlier applies left installed, along with the always-on
+       block i-have-adhd wrote into each agent's instructions file. It
        looks for leftovers while rendering, and renders empty once there are
        none, so it runs on every apply until they are gone, and a step that
        could not run or failed is retried on the next one.
@@ -9,9 +11,10 @@
        Codex and pi keep plugins and packages in caches their settings point
        into, which no longer reference these, so those directories are deleted
        directly. Claude records installed plugins and marketplaces in its own
-       registry, so it goes through the claude CLI. */ -}}
+       registry, so it goes through the claude CLI. An instructions file left
+       with nothing but whitespace once the block is gone is deleted. */ -}}
 {{- $home := .chezmoi.homeDir -}}
-{{- $retired := list "jinpei-skills" "mattpocock" "anthropic-agent-skills" -}}
+{{- $retired := list "jinpei-skills" "mattpocock" "anthropic-agent-skills" "i-have-adhd" -}}
 {{- $plugins := list -}}
 {{- $installed := joinPath $home ".claude" "plugins" "installed_plugins.json" -}}
 {{- if stat $installed -}}
@@ -33,12 +36,22 @@
 {{- $dirs := list -}}
 {{- range list ".codex/plugins/cache/jinpei-skills"
                ".codex/.tmp/marketplaces/jinpei-skills"
-               ".pi/agent/git/github.com/lijinpei-amd/skills" -}}
+               ".pi/agent/git/github.com/lijinpei-amd/skills"
+               ".codex/plugins/cache/i-have-adhd"
+               ".codex/.tmp/marketplaces/i-have-adhd"
+               ".pi/agent/git/github.com/ayghri/i-have-adhd" -}}
 {{-   if stat (joinPath $home .) -}}
 {{-     $dirs = append $dirs . -}}
 {{-   end -}}
 {{- end -}}
-{{- if or $plugins $marketplaces $dirs -}}
+{{- $blocks := list -}}
+{{- range list ".claude/CLAUDE.md" ".codex/AGENTS.md" ".pi/agent/AGENTS.md" -}}
+{{-   $path := joinPath $home . -}}
+{{-   if and (stat $path) (contains "<!-- BEGIN i-have-adhd" (include $path)) -}}
+{{-     $blocks = append $blocks . -}}
+{{-   end -}}
+{{- end -}}
+{{- if or $plugins $marketplaces $dirs $blocks -}}
 #!/bin/bash
 # Remove the retired skill plugins; see the comment in
 # run_before_retire-skill-plugins.sh.tmpl. Failures warn rather than stop the
@@ -46,6 +59,14 @@
 set -uo pipefail
 {{ range $dirs -}}
 rm -rf -- "$HOME/{{ . }}"
+{{ end -}}
+{{ range $blocks -}}
+file="$HOME/{{ . }}"
+# Written back in place, so the file keeps its mode and any symlink.
+sed '/^<!-- BEGIN i-have-adhd/,/^<!-- END i-have-adhd -->/d' "$file" > "$file.chezmoi-tmp" &&
+	cat -- "$file.chezmoi-tmp" > "$file"
+rm -f -- "$file.chezmoi-tmp"
+grep -q '[^[:space:]]' "$file" || rm -f -- "$file"
 {{ end -}}
 {{ if or $plugins $marketplaces -}}
 {{   if lookPath "claude" -}}

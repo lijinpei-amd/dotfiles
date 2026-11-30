@@ -12,9 +12,9 @@
      machine's app install.
      Managing the whole file would leave it permanently dirty in `chezmoi diff`,
      so the settings below are enforced and those section families and keys are
-     passed through untouched -- except plugins. The superpowers-dev and
-     i-have-adhd marketplaces and their plugins are enforced so a new machine
-     gets them too (see $pluginTables), and every other plugin, whether Codex
+     passed through untouched -- except plugins. The superpowers-dev
+     marketplace and its plugin are enforced so a new machine gets them too
+     (see $pluginTables), and every other plugin, whether Codex
      bundled it or it was added by hand, is kept but disabled: skills come only
      from those plugins and from .chezmoidata/skills.yaml. Codex leaves a
      disabled plugin disabled. A template rather than a script so it needs no
@@ -24,19 +24,18 @@
      Codex inserts its own [marketplaces] and [plugins] tables beside them, so
      moving them back on each apply would leave the file permanently dirty. Each
      is rewritten in place, or appended if missing; any other plugin table from
-     a managed marketplace, or from the retired jinpei-skills marketplace whose
-     skills the skills CLI now installs, is dropped. Codex reads a Git
+     a managed marketplace, from the retired jinpei-skills marketplace whose
+     skills the skills CLI now installs, or from the dropped i-have-adhd
+     marketplace, is dropped. Codex reads a Git
      marketplace only from its snapshot under .codex/.tmp, which
      .chezmoiscripts/run_onchange_after_codex-marketplace-upgrade.sh.tmpl
      creates. */ -}}
 {{- $llmProxyBaseUrl := index . "llmProxyBaseUrl" | default "http://127.0.0.1:30101" | trimSuffix "/" -}}
 {{- $pluginTables := list
       (list `[marketplaces.superpowers-dev]` `source_type = "git"` `source = "https://github.com/obra/superpowers.git"`)
-      (list `[plugins."superpowers@superpowers-dev"]` `enabled = true`)
-      (list `[marketplaces.i-have-adhd]` `source_type = "git"` `source = "https://github.com/ayghri/i-have-adhd.git"`)
-      (list `[plugins."i-have-adhd@i-have-adhd"]` `enabled = true`) -}}
+      (list `[plugins."superpowers@superpowers-dev"]` `enabled = true`) -}}
 {{- $bodies := dict -}}
-{{- $owned := list "jinpei-skills" -}}
+{{- $owned := list "jinpei-skills" "i-have-adhd" -}}
 {{- range $pluginTables -}}
 {{-   $_ := set $bodies (first .) (rest .) -}}
 {{-   if regexMatch `^\[marketplaces\.` (first .) -}}

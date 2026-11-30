@@ -5,8 +5,8 @@
 # `npx skills update -g` pulls newer upstream versions in between. Every other
 # skill is removed: see run_before_skills-prune.sh.tmpl.
 #
-# superpowers and i-have-adhd stay plugins and pi packages: they ship
-# SessionStart hooks and a pi extension, which the skills CLI does not install.
+# superpowers stays a plugin: it ships a SessionStart hook, which the skills
+# CLI does not install.
 {{ if lookPath "npx" -}}
 set -euo pipefail
 # npx does not enforce the CLI's engines field.

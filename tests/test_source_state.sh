@@ -101,6 +101,13 @@ source = "https://github.com/lijinpei-amd/skills.git"
 
 [plugins."working-on-llvm@jinpei-skills"]
 enabled = true
+
+[marketplaces.i-have-adhd]
+source_type = "git"
+source = "https://github.com/ayghri/i-have-adhd.git"
+
+[plugins."i-have-adhd@i-have-adhd"]
+enabled = true
 TOML
 
 # Claude records model preferences at runtime; preserve them and unrelated env.
@@ -189,8 +196,7 @@ assert settings["env"]["KEEP_ME"] == "seeded-env"
 assert settings["modelSettings"] == {"seeded-model": {"effortLevel": "high"}}
 # Skills come from the skills CLI; only hook-carrying plugins stay.
 assert settings["enabledPlugins"]["superpowers@superpowers-dev"] is True
-assert settings["enabledPlugins"]["i-have-adhd@i-have-adhd"] is True
-for retired in ("jinpei-skills", "mattpocock", "anthropic-agent-skills"):
+for retired in ("jinpei-skills", "mattpocock", "anthropic-agent-skills", "i-have-adhd"):
     assert not any(p.endswith("@" + retired) for p in settings["enabledPlugins"])
     assert retired not in settings["extraKnownMarketplaces"]
 PY
@@ -283,10 +289,12 @@ if grep -Fq '/stale/superpowers' "$test_home/.codex/config.toml"; then
     echo "error: Codex config kept a stale superpowers-dev marketplace" >&2
     exit 1
 fi
-if grep -Fq 'jinpei-skills' "$test_home/.codex/config.toml"; then
-    echo "error: Codex config kept the retired jinpei-skills plugins" >&2
-    exit 1
-fi
+for retired in jinpei-skills i-have-adhd; do
+    if grep -Fq "$retired" "$test_home/.codex/config.toml"; then
+        echo "error: Codex config kept the retired $retired plugins" >&2
+        exit 1
+    fi
+done
 # Managed tables are corrected where Codex put them, not moved: Codex inserts
 # its own tables beside them, and moving them would never settle.
 header_line() {
@@ -305,24 +313,21 @@ assert "retired@superpowers-dev" not in plugins, plugins
 assert plugins["visualize@openai-bundled"] == {"enabled": False}, plugins
 assert plugins["hand-added@elsewhere"] == {"enabled": False}, plugins
 assert plugins["superpowers@superpowers-dev"] == {"enabled": True}, plugins
-assert plugins["i-have-adhd@i-have-adhd"] == {"enabled": True}, plugins
 marketplaces = config["marketplaces"]
 assert marketplaces["superpowers-dev"]["source"] == (
     "https://github.com/obra/superpowers.git"
-), marketplaces
-assert marketplaces["i-have-adhd"]["source"] == (
-    "https://github.com/ayghri/i-have-adhd.git"
 ), marketplaces
 PY
 
 pi_settings="$test_home/.pi/agent/settings.json"
 test "$(jq -r .defaultModel "$pi_settings")" = seeded-model
 test "$(jq -r .lastChangelogVersion "$pi_settings")" = 9.9.9
-jq -e '.packages | index("https://github.com/ayghri/i-have-adhd")' "$pi_settings" >/dev/null
-if jq -e '.packages | index("git:github.com/lijinpei-amd/skills")' "$pi_settings" >/dev/null; then
-    echo "error: pi settings kept the retired jinpei-skills package" >&2
-    exit 1
-fi
+for retired in git:github.com/lijinpei-amd/skills https://github.com/ayghri/i-have-adhd; do
+    if jq -e --arg p "$retired" '.packages | index($p)' "$pi_settings" >/dev/null; then
+        echo "error: pi settings kept the retired $retired package" >&2
+        exit 1
+    fi
+done
 test "$(jq -c .skills "$pi_settings")" = "[]"
 jq -e '.packages | any(type == "object" and
     .source == "git:github.com/lijinpei/pi-extensions@feat/models-discovery-catalog-and-tests")' \
@@ -407,10 +412,12 @@ test ! -L "$test_home/.claude/skills/stray-link"
 test ! -e "$test_home/.codex/skills/stray-codex"
 
 # The skill scripts render and run against the test home with a controlled
-# PATH: $tmp/minbin holds only rm, and $tmp/bin holds stubs for npx, node, and
-# claude that record their arguments.
+# PATH: $tmp/minbin holds only rm, cat, grep, and sed, and $tmp/bin holds stubs
+# for npx, node, and claude that record their arguments.
 mkdir -p "$tmp/minbin" "$tmp/bin"
-ln -s "$(command -v rm)" "$tmp/minbin/rm"
+for tool in rm cat grep sed; do
+    ln -s "$(command -v "$tool")" "$tmp/minbin/$tool"
+done
 for tool in npx node claude; do
     printf '#!/bin/sh\necho "$*" >> "%s/%s-args"\n' "$tmp" "$tool" > "$tmp/bin/$tool"
     chmod +x "$tmp/bin/$tool"
@@ -496,23 +503,39 @@ if cm --override-data '{"agentSkills": {"anthropics/skills": {"commit": "e4bb5d9
 fi
 
 # The retire script deletes Codex's and pi's caches of the retired plugins,
-# uninstalls Claude's through the claude CLI, warns when claude is missing,
-# and renders empty once nothing is left.
+# strips i-have-adhd's always-on block from each instructions file, deleting
+# one left empty, uninstalls Claude's plugins through the claude CLI, warns
+# when claude is missing, and renders empty once nothing is left.
 mkdir -p "$test_home/.codex/plugins/cache/jinpei-skills/working-on-llvm/1.0.0" \
+    "$test_home/.codex/plugins/cache/i-have-adhd/i-have-adhd/0.4.1" \
     "$test_home/.pi/agent/git/github.com/lijinpei-amd/skills" \
-    "$test_home/.claude/plugins"
+    "$test_home/.pi/agent/git/github.com/ayghri/i-have-adhd" \
+    "$test_home/.claude/plugins" "$test_home/.codex"
+adhd_block='<!-- BEGIN i-have-adhd (always-on) -->
+# i-have-adhd
+<!-- END i-have-adhd -->'
+printf '# Mine\n\nKeep this.\n\n%s\n' "$adhd_block" > "$test_home/.claude/CLAUDE.md"
+printf '\n%s\n' "$adhd_block" > "$test_home/.codex/AGENTS.md"
+printf '\n%s\n' "$adhd_block" > "$test_home/.pi/agent/AGENTS.md"
 printf '%s' '{"version": 2, "plugins": {"working-on-llvm@jinpei-skills": [],
-    "superpowers@superpowers-dev": []}}' \
+    "i-have-adhd@i-have-adhd": [], "superpowers@superpowers-dev": []}}' \
     > "$test_home/.claude/plugins/installed_plugins.json"
-printf '%s' '{"jinpei-skills": {}, "superpowers-dev": {}}' \
+printf '%s' '{"jinpei-skills": {}, "i-have-adhd": {}, "superpowers-dev": {}}' \
     > "$test_home/.claude/plugins/known_marketplaces.json"
 run_script run_before_retire-skill-plugins.sh.tmpl "$tmp/minbin"
 test ! -e "$test_home/.codex/plugins/cache/jinpei-skills"
+test ! -e "$test_home/.codex/plugins/cache/i-have-adhd"
 test ! -e "$test_home/.pi/agent/git/github.com/lijinpei-amd/skills"
+test ! -e "$test_home/.pi/agent/git/github.com/ayghri/i-have-adhd"
+test "$(cat "$test_home/.claude/CLAUDE.md")" = "$(printf '# Mine\n\nKeep this.\n')"
+test ! -e "$test_home/.codex/AGENTS.md"
+test ! -e "$test_home/.pi/agent/AGENTS.md"
 grep -Fq 'claude is not on PATH' "$tmp/stderr"
 run_script run_before_retire-skill-plugins.sh.tmpl "$stubs"
 test "$(cat "$tmp/claude-args")" = "$(printf '%s\n' \
+    'plugin uninstall i-have-adhd@i-have-adhd' \
     'plugin uninstall working-on-llvm@jinpei-skills' \
+    'plugin marketplace remove i-have-adhd' \
     'plugin marketplace remove jinpei-skills')"
 printf '%s' '{"version": 2, "plugins": {"superpowers@superpowers-dev": []}}' \
     > "$test_home/.claude/plugins/installed_plugins.json"
@@ -528,8 +551,7 @@ cp -p "$test_home/.codex/config.toml" "$tmp/codex-config.toml"
 run_script run_onchange_after_codex-marketplace-upgrade.sh.tmpl "$tmp/bin:$PATH"
 test "$(cat "$tmp/codex-args")" = "$(printf '%s\n' \
     'plugin marketplace upgrade' \
-    'plugin add superpowers@superpowers-dev' \
-    'plugin add i-have-adhd@i-have-adhd')"
+    'plugin add superpowers@superpowers-dev')"
 cmp "$tmp/codex-config.toml" "$test_home/.codex/config.toml"
 
 for script in "$repo_root"/.chezmoiscripts/*; do
