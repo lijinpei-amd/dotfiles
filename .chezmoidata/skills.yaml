@@ -81,3 +81,35 @@ agentSkills:
       - rocprof-compute-roofline
       - rocprof-compute-pc-sampling
       - rocprof-compute-torch-trace
+  # The superpowers plugin's skills, without its SessionStart hook, which
+  # loaded using-superpowers into every session: they run when the model picks
+  # one or it is called.
+  obra/superpowers:
+    commit: 22f0b463e7a5e579904dd6211a520321035526f7  # main on 2026-11-30
+    skills:
+      - brainstorming
+      - diagnosing-superpowers
+      - dispatching-parallel-agents
+      - executing-plans
+      - finishing-a-development-branch
+      - receiving-code-review
+      - requesting-code-review
+      - subagent-driven-development
+      - systematic-debugging
+      - test-driven-development
+      - using-git-worktrees
+      - using-superpowers
+      - verification-before-completion
+      - writing-plans
+      - writing-skills
+  # The ponytail pi package's skills, without its pi extension, which added
+  # ponytail's mode to every pi system prompt and the /ponytail mode command.
+  DietrichGebert/ponytail:
+    commit: ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10  # main on 2026-11-30
+    skills:
+      - ponytail
+      - ponytail-audit
+      - ponytail-debt
+      - ponytail-gain
+      - ponytail-help
+      - ponytail-review

@@ -100,13 +100,15 @@ source, set its `commit` to a newer one, such as the output of
 A source marked `submodules: false`, such as the ROCm/rocm-systems monorepo
 with its profiling skills, is cloned without its git submodules.
 
-superpowers stays a Claude Code and Codex plugin, because it also ships a
-SessionStart hook. It is the only plugin that brings skills: Claude Code and pi
-enable only the managed plugins and packages, and any other Codex plugin, one
-Codex bundles or one added with `codex plugin add`, is kept but disabled. The
-plugins the skills replaced, and the dropped i-have-adhd plugin with the
-always-on block it wrote into `~/.claude/CLAUDE.md` and the agents'
-`AGENTS.md`, are removed on each apply until none are left.
+No plugin brings skills: Claude Code and pi enable only the managed plugins and
+packages, and every Codex plugin, one Codex bundles or one added with
+`codex plugin add`, is kept but disabled. superpowers and ponytail come as
+skills alone, without superpowers' SessionStart hook, which loaded
+`using-superpowers` into every session, or ponytail's pi extension, which added
+its mode to every pi system prompt; their skills run when the model picks one
+or it is called. The plugins and packages the skills replaced, and the dropped
+i-have-adhd plugin with the always-on block it wrote into `~/.claude/CLAUDE.md`
+and the agents' `AGENTS.md`, are removed on each apply until none are left.
 
 ## Windows
 
