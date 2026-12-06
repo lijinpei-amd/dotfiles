@@ -34,6 +34,10 @@ path_prepend() {
         *) PATH="$1:$PATH" ;;
     esac
 }
+
+path_prepend "$HOME/.local/bin"
+export PATH
+
 # NVM defines shell functions for interactive use.
 export NVM_DIR="$HOME/.nvm"
 # shellcheck disable=SC1091

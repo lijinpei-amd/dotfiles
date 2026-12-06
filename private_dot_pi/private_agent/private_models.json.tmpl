@@ -53,6 +53,18 @@
       "apiKey": "dummy"
     },
     "amd-gemini": {
+      "modelOverrides": {
+        "gemini-4-neon": {
+          "thinkingLevelMap": {
+            "xhigh": "xhigh"
+          }
+        },
+        "gemini-4-hydrogen": {
+          "thinkingLevelMap": {
+            "xhigh": "xhigh"
+          }
+        }
+      },
       "baseUrl": "{{ $llmProxyBaseUrl }}/amd-llm-api/Unified/v1/",
       "api": "openai-completions",
       "discoverModels": true,

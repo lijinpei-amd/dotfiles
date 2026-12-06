@@ -8,8 +8,8 @@
        every other key is passed through untouched. A template rather than a
        script so it needs no shell or jq, which Windows lacks.
 
-       The output matches pi's own JSON.stringify(settings, null, 2): two-space
-       indent, no trailing newline. Keys come out sorted. */ -}}
+       Preserve the existing formatting when the settings already match.
+       When writing changes, use pi's two-space indent and no trailing newline. */ -}}
 {{- $seed := dict "defaultProvider" "amd-openai-dvue" "defaultModel" "gpt-6.1-sol" -}}
 {{- /* Skills come from ~/.agents/skills, which the skills CLI fills: see
        .chezmoidata/skills.yaml. "skills" is emptied so an older local-clone
@@ -133,4 +133,8 @@
 {{- range $key, $value := $managed -}}
 {{-   $_ := set $settings $key $value -}}
 {{- end -}}
-{{ toPrettyJson $settings | trimSuffix "\n" -}}
+{{- if deepEqual $current $settings -}}
+{{-   .chezmoi.stdin -}}
+{{- else -}}
+{{-   toPrettyJson $settings | trimSuffix "\n" -}}
+{{- end -}}

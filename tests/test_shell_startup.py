@@ -90,6 +90,10 @@ class ShellStartupTests(unittest.TestCase):
                     parts = output[0].split(":")
                     self.assertEqual(len(parts), len(set(parts)))
                     self.assertEqual(
+                        str(self.home / ".local/bin") in parts,
+                        "i" in flags or "l" in flags,
+                    )
+                    self.assertEqual(
                         str(self.home / "interactive-shell-bin") in parts,
                         "i" in flags,
                     )

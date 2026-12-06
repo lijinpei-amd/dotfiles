@@ -253,6 +253,7 @@ with open(sys.argv[1], "rb") as config_file:
     config = tomllib.load(config_file)
 assert config["model"] == "gpt-6.2-sol", config["model"]
 assert config["model_provider"] == "amd_llm_dvue", config["model_provider"]
+assert config["tui"].get("alternate_screen") == "never", config["tui"]
 assert "model_catalog_json" not in config
 assert config["notify"] == ["/seeded/notifier", "turn-ended"], config
 assert config["web_search"] == "live", config
@@ -330,6 +331,20 @@ if jq -e '.packages | index("stale-package")' "$pi_settings" >/dev/null; then
 fi
 test "$(tail -c1 "$pi_settings")" = "}"
 
+for settings_file in "$test_home/.claude/settings.json" "$pi_settings"; do
+    python3 - "$settings_file" <<'PY'
+import json, sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+settings = json.loads(path.read_bytes())
+reordered = dict(reversed(settings.items()))
+path.write_bytes((json.dumps(reordered) + "\n").encode())
+PY
+    cm cat "$settings_file" > "$tmp/rendered-settings.json"
+    cmp "$settings_file" "$tmp/rendered-settings.json"
+done
+
 # models.json needs the machine-local llmProxyBaseUrl; without it the file is
 # left alone rather than failing the whole apply.
 test ! -e "$test_home/.pi/agent/models.json"
@@ -374,6 +389,10 @@ gemini = providers["amd-gemini"]
 assert gemini["api"] == "openai-completions", gemini
 assert gemini["discoverModels"] is True, gemini
 assert gemini["modelIdRegex"] == "^gemini-", gemini
+assert gemini.get("modelOverrides") == {
+    "gemini-4-neon": {"thinkingLevelMap": {"xhigh": "xhigh"}},
+    "gemini-4-hydrogen": {"thinkingLevelMap": {"xhigh": "xhigh"}},
+}, gemini
 PY
 done
 

@@ -4,9 +4,9 @@
        replaces it. Enforce managed settings while preserving Claude's runtime
        model preferences: managed top-level keys replace the current ones, env is
        merged, and every other key is passed through. A template rather than a
-       script so it needs no shell or jq, which Windows lacks. Keys come out
-       sorted. Skills come from the skills CLI, not plugins: see
-       .chezmoidata/skills.yaml. */ -}}
+       script so it needs no shell or jq, which Windows lacks. Preserve the
+       existing formatting when the settings already match. Skills come from
+       the skills CLI configured in .chezmoidata/skills.yaml. */ -}}
 {{- $llmProxyBaseUrl := index . "llmProxyBaseUrl" | default "http://127.0.0.1:30101" | trimSuffix "/" -}}
 {{- $managed := `{
   "env": {
@@ -36,11 +36,12 @@
 {{- if ne .chezmoi.os "windows" -}}
 {{-   $_ := set $managed.env "CLAUDE_CODE_SHELL" "/bin/bash" -}}
 {{- end -}}
-{{- $settings := dict -}}
+{{- $current := dict -}}
 {{- if trim .chezmoi.stdin -}}
-{{-   $settings = fromJson .chezmoi.stdin -}}
+{{-   $current = fromJson .chezmoi.stdin -}}
 {{- end -}}
-{{- $env := omit (get $settings "env" | default dict) "ANTHROPIC_CUSTOM_HEADERS" -}}
+{{- $settings := omit $current "env" -}}
+{{- $env := omit (get $current "env" | default dict) "ANTHROPIC_CUSTOM_HEADERS" -}}
 {{- range $key, $value := $managed -}}
 {{-   $_ := set $settings $key $value -}}
 {{- end -}}
@@ -48,4 +49,8 @@
 {{-   $_ := set $env $key $value -}}
 {{- end -}}
 {{- $_ := set $settings "env" $env -}}
-{{ toPrettyJson $settings -}}
+{{- if deepEqual $current $settings -}}
+{{-   .chezmoi.stdin -}}
+{{- else -}}
+{{-   toPrettyJson $settings -}}
+{{- end -}}
