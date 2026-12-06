@@ -1,9 +1,8 @@
 #!/bin/bash
 # Install the skills in .chezmoidata/skills.yaml with the skills CLI
 # (github.com/vercel-labs/skills) into ~/.agents/skills, which Codex and pi
-# read, linked from ~/.claude/skills. Re-runs whenever that list changes;
-# `npx skills update -g` pulls newer upstream versions in between. Every other
-# skill is removed: see run_before_skills-prune.sh.tmpl.
+# read. Claude Code and Antigravity CLI use links in ~/.claude/skills and
+# ~/.gemini/config/skills. Re-runs when the pinned list or installer changes.
 #
 # The CLI installs skills alone: superpowers' SessionStart hook and ponytail's
 # pi extension are left out.
@@ -32,7 +31,7 @@ GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=submodule.active \
 	GIT_CONFIG_VALUE_0=':(exclude)*' \
 	{{ end -}}
 npx -y {{ $.skillsCli }} add {{ $source }}@{{ $pin.commit }} --global \
-	--agent claude-code codex pi --yes --skill {{ join " " $pin.skills }}
+	--agent claude-code codex pi antigravity-cli --yes --skill {{ join " " $pin.skills }}
 {{- end }}
 
 # skills add skips a --skill name its source lacks, such as a typo or a skill
@@ -41,7 +40,8 @@ npx -y {{ $.skillsCli }} add {{ $source }}@{{ $pin.commit }} --global \
 missing=()
 for name in{{ range .agentSkills }} {{ join " " .skills }}{{ end }}; do
 	if [ ! -f "$HOME/.agents/skills/$name/SKILL.md" ] ||
-		[ ! -f "$HOME/.claude/skills/$name/SKILL.md" ]; then
+		[ ! -f "$HOME/.claude/skills/$name/SKILL.md" ] ||
+		[ ! -f "$HOME/.gemini/config/skills/$name/SKILL.md" ]; then
 		missing+=("$name")
 	fi
 done

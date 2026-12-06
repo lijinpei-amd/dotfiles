@@ -79,19 +79,23 @@ The rendered `models.json` is owner-only because it can contain this key.
 
 ## Agent Skills
 
-`.chezmoidata/skills.yaml` lists the skills Claude Code, Codex, and pi get, by
-GitHub source. On `chezmoi apply`, the [skills CLI](https://github.com/vercel-labs/skills)
-(`npx skills`, Node.js 22.20 or later) installs them into `~/.agents/skills`,
-which Codex and pi read, with symlinks from `~/.claude/skills`. To add or drop
-a skill, edit the list and apply. Without `npx` on `PATH`, apply warns once and
-installs them on the first apply that has it.
+`.chezmoidata/skills.yaml` lists the skills for Claude Code, Codex, pi, and
+Antigravity CLI (`agy`) by GitHub source. On `chezmoi apply`, the
+[skills CLI](https://github.com/vercel-labs/skills) (`npx skills`, Node.js 22.20
+or later) installs them into `~/.agents/skills`, which Codex and pi read. It
+also links them into `~/.claude/skills` and `agy`'s global
+`~/.gemini/config/skills`. To add or drop a skill, edit the list and apply.
+Without `npx` on `PATH`, apply warns once and installs them on the first apply
+that has it.
 
 The skill directories `~/.agents/skills`, `~/.claude/skills`,
-`~/.codex/skills`, and `~/.pi/agent/skills` are exact: any skill not in the
-list shows in `chezmoi status` and `chezmoi diff` as one to delete (`D`), and
-apply deletes it, a hand-made one included, so check the diff first. One the
+`~/.codex/skills`, and `~/.pi/agent/skills` are exact. Unlisted skills show in
+`chezmoi status` and `chezmoi diff` as deletions (`D`) and are removed on apply,
+including hand-made skills. A skill the
 skills CLI installed is removed through `npx skills remove` first, so
 `npx skills update` does not bring it back; without `npx`, apply stops instead.
+This also removes the links in `agy`'s global directory. Hand-installed `agy`
+skills can live alongside those links.
 So a skill used only for a while, such as `amdgpu-isa-builder` for a rebuild of
 the amd-gpu-isa skill, goes in the list for that while. Codex's bundled skills
 in `~/.codex/skills/.system` are left alone.
@@ -103,7 +107,7 @@ source, set its `commit` to a newer one, such as the output of
 A source marked `submodules: false`, such as the ROCm/rocm-systems monorepo
 with its profiling skills, is cloned without its git submodules.
 
-No plugin brings skills: Claude Code and pi enable only the managed plugins and
+Claude Code and pi enable only the managed plugins and
 packages, and every Codex plugin, one Codex bundles or one added with
 `codex plugin add`, is kept but disabled. superpowers and ponytail come as
 skills alone, without superpowers' SessionStart hook, which loaded

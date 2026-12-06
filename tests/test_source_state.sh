@@ -470,14 +470,17 @@ fi
 grep -Fq 'stray-tracked' "$tmp/stderr"
 rm -- "$lock" "$tmp/npx-args"
 
-# The install script adds each source's listed skills to all three agents,
-# then fails while a listed skill is missing from either skill directory, as
+# The install script adds each source's listed skills to all four agents,
+# then fails while a listed skill is missing from a required directory, as
 # when the stub npx installs nothing, and without npx warns instead.
+agy_skills="$test_home/.gemini/config/skills"
+mkdir -p "$agy_skills"
 for name in "${listed_skills[@]}"; do
     [ "$name" = "$last_listed" ] && continue
     mkdir -p "$test_home/.agents/skills/$name"
     touch "$test_home/.agents/skills/$name/SKILL.md"
     ln -sfn "../../.agents/skills/$name" "$test_home/.claude/skills/$name"
+    ln -sfn "../../../.agents/skills/$name" "$agy_skills/$name"
 done
 if run_script run_onchange_after_skills-install.sh.tmpl "$stubs"; then
     echo "error: the install script passed with $last_listed missing" >&2
@@ -485,10 +488,16 @@ if run_script run_onchange_after_skills-install.sh.tmpl "$stubs"; then
 fi
 grep -Fq "not installed: $last_listed." "$tmp/stderr"
 test "$(cat "$tmp/npx-args")" = "$(cm execute-template \
-    '{{ range $source, $pin := .agentSkills }}-y {{ $.skillsCli }} add {{ $source }}@{{ $pin.commit }} --global --agent claude-code codex pi --yes --skill {{ join " " $pin.skills }}{{ "\n" }}{{ end }}')"
+    '{{ range $source, $pin := .agentSkills }}-y {{ $.skillsCli }} add {{ $source }}@{{ $pin.commit }} --global --agent claude-code codex pi antigravity-cli --yes --skill {{ join " " $pin.skills }}{{ "\n" }}{{ end }}')"
 mkdir -p "$test_home/.agents/skills/$last_listed"
 touch "$test_home/.agents/skills/$last_listed/SKILL.md"
 ln -s "../../.agents/skills/$last_listed" "$test_home/.claude/skills/$last_listed"
+if run_script run_onchange_after_skills-install.sh.tmpl "$stubs"; then
+    echo "error: the install script passed with $last_listed missing from Antigravity CLI" >&2
+    exit 1
+fi
+grep -Fq "not installed: $last_listed." "$tmp/stderr"
+ln -s "../../../.agents/skills/$last_listed" "$agy_skills/$last_listed"
 run_script run_onchange_after_skills-install.sh.tmpl "$stubs"
 run_script run_onchange_after_skills-install.sh.tmpl "$tmp/minbin"
 grep -Fq 'npx is not on PATH' "$tmp/stderr"

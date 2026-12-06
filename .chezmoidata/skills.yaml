@@ -2,14 +2,14 @@
 # what they do unreviewed.
 skillsCli: skills@1.9.0
 
-# The agent skills Claude Code, Codex, and pi get, by GitHub source, each
-# pinned to a full commit, as .chezmoiexternal.toml.tmpl pins its trees, so
+# The skills for Claude Code, Codex, pi, and Antigravity CLI, by GitHub source.
+# Each is pinned to a full commit, as .chezmoiexternal.toml.tmpl pins its trees, so
 # every machine gets the same reviewed version; `npx skills update` leaves them
 # there. To update a source, set its commit to a newer one, such as the output
 # of `git ls-remote https://github.com/<source> HEAD`, and apply.
 # .chezmoiscripts/run_onchange_after_skills-install.sh.tmpl installs them with
-# the skills CLI. Every other user-level skill shows in chezmoi status as one
-# to delete, and apply removes it: see run_before_skills-prune.sh.tmpl.
+# the skills CLI. Unlisted entries in the managed skill directories show as
+# deletions in chezmoi status and are removed on apply.
 #
 # A source with `submodules: false` is installed without its git submodules,
 # which the skills CLI otherwise clones recursively; set it when the listed
