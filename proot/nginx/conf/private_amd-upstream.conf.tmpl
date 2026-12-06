@@ -1,0 +1,16 @@
+{{- $key := index . "llmGatewayKey" | default "" | trim -}}
+{{- if not $key }}{{ fail "llmGatewayKey must be set in ~/.config/chezmoi/chezmoi.toml" }}{{ end -}}
+proxy_ssl_server_name on;
+proxy_ssl_name llm-api.amd.com;
+proxy_ssl_verify on;
+proxy_ssl_verify_depth 2;
+proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+proxy_set_header Host llm-api.amd.com;
+proxy_set_header Ocp-Apim-Subscription-Key {{ $key }};
+proxy_hide_header X-Powered-By;
+proxy_hide_header Via;
+proxy_http_version 1.1;
+proxy_set_header Connection "";
+proxy_buffering off;
+proxy_read_timeout 600s;
+proxy_send_timeout 600s;

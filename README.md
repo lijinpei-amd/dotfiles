@@ -9,6 +9,7 @@ The repository manages:
 - Readline, tmux, and Neovim configuration;
 - ccache and GDB configuration for LLVM worktrees;
 - Claude Code, Codex, and pi settings;
+- local Linux nginx LLM gateway proxy config and tests (`~/proot/nginx`);
 - agent skills shared by Claude Code, Codex, and pi.
 
 The ccache, GDB, Git, Claude Code, Codex, and pi files are templates. Absolute paths are
@@ -22,6 +23,7 @@ Values that differ between machines live in that machine's
 ```toml
 [data]
     llmProxyBaseUrl = "http://<host>:<port>"
+    llmGatewayKey = ""
     deepseekApiKey = ""
     gitName = "<name>"
     gitEmail = "<address>"
@@ -34,6 +36,7 @@ Values that differ between machines live in that machine's
 | Key | Used by |
 | --- | --- |
 | `llmProxyBaseUrl` | Claude Code's `settings.json`, Codex's three provider URLs, and pi's `models.json`: the LLM gateway proxy, before the API route. A trailing slash is optional. |
+| `llmGatewayKey` | Optional AMD APIM subscription key for the local Linux nginx proxy (`~/proot/nginx/conf`). Unset or empty leaves `~/proot/nginx` unmanaged. Set only in machine-local `chezmoi.toml` (`chmod 600`), never in this repository. |
 | `deepseekApiKey` | Optional official DeepSeek API key for pi. A nonempty value adds the `deepseek` provider and includes its models in pi's scope; omitted, empty, or whitespace-only values add nothing. |
 | `gitName`, `gitEmail` | `~/.gitconfig`'s `user.name` and `user.email`. There is no default: each is written only when set and non-empty. |
 | `gitProxy` | `~/.gitconfig`'s `http.proxy`, such as `http://127.0.0.1:7890`, which git uses for both HTTP and HTTPS remotes. Unset or empty, none is written. |

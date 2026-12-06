@@ -588,4 +588,28 @@ else
         grep -Fxq .local/share/nvim/site/autoload/plug.vim
 fi
 
+# Local nginx LLM proxy config is Linux-only and gated on llmGatewayKey.
+test ! -e "$test_home/proot"
+if [ "$(cm execute-template '{{ .chezmoi.os }}')" = linux ]; then
+    mkdir -p "$test_home/proot/nginx/conf"
+    printf '%s\n' '# stale legacy include' > "$test_home/proot/nginx/conf/amd-openai-proxy.conf"
+    cm --override-data '{"llmGatewayKey": "test-gateway-key"}' \
+        --force --no-tty apply --exclude=scripts "$test_home/proot/nginx"
+    test ! -e "$test_home/proot/nginx/conf/amd-openai-proxy.conf"
+    test "$(stat -c '%a' "$test_home/proot/nginx/conf/amd-upstream.conf")" = 600
+    grep -Fxq 'proxy_set_header Ocp-Apim-Subscription-Key test-gateway-key;' \
+        "$test_home/proot/nginx/conf/amd-upstream.conf"
+    grep -Fxq 'proxy_ssl_verify on;' "$test_home/proot/nginx/conf/amd-upstream.conf"
+    grep -Fxq 'proxy_ssl_name llm-api.amd.com;' "$test_home/proot/nginx/conf/amd-upstream.conf"
+    grep -Fq 'listen       127.0.0.1:30101;' "$test_home/proot/nginx/conf/nginx.conf"
+    grep -Fq 'keepalive 32;' "$test_home/proot/nginx/conf/nginx.conf"
+    if grep -Fq 'test-gateway-key' "$test_home/proot/nginx/conf/nginx.conf"; then
+        echo "error: nginx.conf must not contain the gateway key" >&2
+        exit 1
+    fi
+    python3 -m py_compile \
+        "$test_home/proot/nginx/tests/test_model_pinning.py" \
+        "$test_home/proot/nginx/tests/test_antigravity.py"
+fi
+
 echo "source-state tests passed"
