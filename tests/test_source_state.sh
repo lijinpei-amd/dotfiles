@@ -630,6 +630,9 @@ if [ "$(cm execute-template '{{ .chezmoi.os }}')" = linux ]; then
     grep -Fxq 'proxy_ssl_verify on;' "$test_home/proot/nginx/conf/amd-upstream.conf"
     grep -Fxq 'proxy_ssl_name llm-api.amd.com;' "$test_home/proot/nginx/conf/amd-upstream.conf"
     grep -Fq 'listen       127.0.0.1:30101;' "$test_home/proot/nginx/conf/nginx.conf"
+    cm --override-data '{"llmGatewayKey": "test-gateway-key", "llmProxyBaseUrl": "http://127.0.0.1:30104/"}' \
+        cat "$test_home/proot/nginx/conf/nginx.conf" |
+        grep -Fq 'listen       127.0.0.1:30104;'
     grep -Fq 'keepalive 32;' "$test_home/proot/nginx/conf/nginx.conf"
     if grep -Fq 'test-gateway-key' "$test_home/proot/nginx/conf/nginx.conf"; then
         echo "error: nginx.conf must not contain the gateway key" >&2

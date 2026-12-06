@@ -134,7 +134,7 @@ class AntigravityStream(unittest.TestCase):
             )
             text = text.replace("https://amd_llm_api", "http://amd_llm_api")
             if source.name == "nginx.conf":
-                text = re.sub(r"listen\s+(?:127\.0\.0\.1:)?30101;", f"listen 127.0.0.1:{cls.port};", text)
+                text = re.sub(r"listen\s+(?:127\.0\.0\.1:)?[0-9]+;", f"listen 127.0.0.1:{cls.port};", text)
                 text = "daemon off;\nmaster_process off;\npid logs/nginx.pid;\nerror_log logs/error.log;\n" + text
             (conf / source.name).write_text(text)
         (cls.prefix / "logs").mkdir()

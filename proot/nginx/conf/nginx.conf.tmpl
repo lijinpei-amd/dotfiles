@@ -1,3 +1,7 @@
+{{- /* Listen on loopback at llmProxyBaseUrl's port, where Claude Code, Codex,
+       and pi send requests; 30101 when it names no port. */ -}}
+{{- $proxy := index . "llmProxyBaseUrl" | default "http://127.0.0.1:30101" | trim -}}
+{{- $port := (urlParse $proxy).host | regexFind ":[0-9]+$" | trimPrefix ":" | default "30101" -}}
 worker_processes  1;
 
 events {
@@ -21,7 +25,7 @@ http {
     }
 
     server {
-        listen       127.0.0.1:30101;
+        listen       127.0.0.1:{{ $port }};
         server_name  localhost;
         client_max_body_size 1024m;
 
