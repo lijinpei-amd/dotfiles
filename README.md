@@ -8,7 +8,7 @@ The repository manages:
 - Git identity, defaults, and global ignore rules;
 - Readline, tmux, and Neovim configuration;
 - ccache and GDB configuration for LLVM worktrees;
-- Claude Code, Codex, and pi settings;
+- Claude Code, Codex, pi, and acpx settings;
 - local Linux nginx LLM gateway proxy config and tests (`~/proot/nginx`);
 - agent skills shared by Claude Code, Codex, and pi.
 
