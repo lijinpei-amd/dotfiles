@@ -113,3 +113,7 @@ agentSkills:
       - ponytail-gain
       - ponytail-help
       - ponytail-review
+  openclaw/acpx:
+    commit: f052d68b046b7b77207f373a0f16ee345f879c5f  # v0.26.0
+    skills:
+      - acpx
