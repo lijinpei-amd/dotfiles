@@ -46,6 +46,7 @@ vim.fn['plug#']('preservim/nerdtree', { commit = '690d061b591525890f1471c6675bcb
 vim.fn['plug#']('tiagofumo/vim-nerdtree-syntax-highlight', { commit = '35e70334a2ff6e89b82a145d1ac889e82d1ddb4e' })
 vim.fn['plug#']('sindrets/diffview.nvim', { commit = '4516612fe98ff56ae0415a259ff6361a89419b0a' })
 vim.fn['plug#']('preservim/tagbar', { commit = '07cb8247487208124978daff8e13624667635457' })
+vim.fn['plug#']('stevearc/aerial.nvim', { commit = 'fcc00b2bea7e831899087b7ba7cca073bcfe29cb' })
 vim.fn['plug#']('christoomey/vim-tmux-navigator', { commit = 'e41c431a0c7b7388ae7ba341f01a0d217eb3a432' })
 vim.fn['plug#']('preservim/vimux', { commit = 'd6cb7f63a8bb428ffc27060b7f83c77fb115589c' })
 vim.fn['plug#']('sakhnik/nvim-gdb', { commit = '67abac716b626ece57f3a7c72121542f0b3edfe9' })
@@ -58,6 +59,12 @@ vim.fn['plug#end']()
 -- A fresh setup loads this file once before PlugUpdate has cloned themes.
 -- Keep that bootstrap load valid; subsequent starts apply the pinned theme.
 pcall(vim.cmd.colorscheme, "NeoSolarized")
+
+local has_aerial, aerial = pcall(require, "aerial")
+if has_aerial then
+	aerial.setup({ layout = { width = 66, max_width = 66 } })
+	vim.keymap.set("n", "<leader>a", "<cmd>AerialToggle!<CR>", { desc = "Toggle Aerial outline" })
+end
 
 -- C/C++: 2-space indent with cindent
 vim.api.nvim_create_autocmd("FileType", {
