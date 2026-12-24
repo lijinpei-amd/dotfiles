@@ -20,6 +20,7 @@ NGINX = ROOT / "sbin/nginx"
 class Upstream(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     connections_seen = set()
+    model_lookups = []
 
     def log_message(self, *args):
         pass
@@ -29,6 +30,13 @@ class Upstream(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         self._record_conn()
+        if self.path.startswith("/OpenAI/models/"):
+            deployment = self.path.removeprefix("/OpenAI/models/")
+            self.model_lookups.append((deployment, self.headers.get("Content-Length")))
+            if deployment in ("dvue-aoai-005-gpt-6.2-sol", "pdue-aoai-006-gpt-6.2-sol"):
+                return self.reply({"id": "GPT-6.2-Sol"})
+            status = 503 if deployment.endswith("-gpt-6.99-astra") else 404
+            return self.reply({"error": "model lookup failed"}, status=status)
         self.reply({
             "path": self.path,
             "content_length": self.headers.get("Content-Length"),
@@ -68,9 +76,9 @@ class Upstream(http.server.BaseHTTPRequestHandler):
         else:
             self.reply({"payload": payload, "path": self.path})
 
-    def reply(self, payload):
+    def reply(self, payload, *, status=200):
         body = json.dumps(payload).encode()
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -81,6 +89,7 @@ class ModelPinning(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         Upstream.connections_seen = set()
+        Upstream.model_lookups = []
         cls.temp = tempfile.TemporaryDirectory(prefix="nginx-model-pinning-")
         cls.prefix = pathlib.Path(cls.temp.name)
         cls.upstream = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
@@ -183,6 +192,31 @@ class ModelPinning(unittest.TestCase):
                         self.assertEqual(status, 200)
                         self.assertEqual(json.loads(data)["payload"]["model"], expected)
                         self.assertEqual(json.loads(data)["path"], f"/OpenAI/{endpoint}")
+
+    def test_new_alias_is_discovered_and_cached_by_region(self):
+        for region, candidates in [
+            ("dvue", ["dvue-aoai-006-gpt-6.2-sol", "dvue-aoai-005-gpt-6.2-sol"]),
+            ("pdue", ["pdue-aoai-009-gpt-6.2-sol", "pdue-aoai-006-gpt-6.2-sol"]),
+        ]:
+            with self.subTest(region=region):
+                Upstream.model_lookups.clear()
+                path = f"/OpenAI-{region}/responses"
+                payload = {"model": "GPT-6.2-Sol", "input": "x" * 8192}
+                for endpoint in (f"{path}?test=value", f"{path}/compact"):
+                    status, data = self.request(endpoint, payload, chunked=True)
+                    self.assertEqual(status, 200)
+                    self.assertEqual(json.loads(data), {
+                        "payload": {**payload, "model": candidates[-1]},
+                        "path": endpoint.replace(f"-{region}", "", 1),
+                    })
+                self.assertEqual(Upstream.model_lookups, [(candidate, None) for candidate in candidates])
+
+    def test_unresolved_regional_alias_gets_local_error(self):
+        for model, expected in [("gpt-6.99-sol", 400), ("gpt-6.99-astra", 502)]:
+            with self.subTest(model=model):
+                status, data = self.request("/OpenAI-dvue/responses", {"model": model})
+                self.assertEqual(status, expected)
+                self.assertIn("error", json.loads(data))
 
     def test_pinned_unknown_and_unpinned_models_pass_through(self):
         for route, endpoint, model in [

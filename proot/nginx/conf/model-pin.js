@@ -16,6 +16,46 @@ const pdue = {
     'gpt-5.6-luna': 'dvue-aoai-001-gpt-5.6-luna',
 };
 
+const deploymentPrefixes = {
+    dvue: ['dvue-aoai-006', 'dvue-aoai-005', 'dvue-aoai-001'],
+    pdue: ['pdue-aoai-009', 'pdue-aoai-006'],
+};
+
+const regionalAlias = /^gpt-(?:5\.6|6(?:\.\d+)?)(?:-[a-z0-9]+)*$/;
+
+async function discoverPin(r, region, model) {
+    const cache = ngx.shared.model_pins;
+    const key = `${region}:${model}`;
+    const cached = cache.get(key);
+    if (cached !== undefined) {
+        return cached;
+    }
+
+    const prefixes = deploymentPrefixes[region];
+    for (let i = 0; i < prefixes.length; i += 1) {
+        const deployment = `${prefixes[i]}-${model}`;
+        const reply = await r.subrequest('/_amd_model_lookup', {
+            args: `deployment=${deployment}`,
+            method: 'GET',
+            body: '',
+        });
+        if (reply.status === 404) {
+            continue;
+        }
+        if (reply.status !== 200) {
+            throw new Error(`Model lookup for ${deployment} returned HTTP ${reply.status}`);
+        }
+        const metadata = JSON.parse(reply.responseText);
+        if (!metadata || typeof metadata.id !== 'string' || metadata.id.toLowerCase() !== model) {
+            throw new Error(`Model lookup for ${deployment} returned an unexpected model`);
+        }
+
+        // Use the first saved pin if another request resolved this alias concurrently.
+        cache.add(key, deployment);
+        return cache.get(key);
+    }
+}
+
 function reject(r, status, message) {
     r.headersOut['Content-Type'] = 'application/json';
     r.return(status, JSON.stringify({error: {message}}));
@@ -50,9 +90,28 @@ async function rewrite(r) {
         return;
     }
 
-    const instances = r.variables.pin_group === 'pdue' ? pdue : dvue;
-    if (Object.prototype.hasOwnProperty.call(instances, payload.model)) {
-        payload.model = instances[payload.model];
+    const region = r.variables.pin_group;
+    const model = payload.model.toLowerCase();
+    const instances = region === 'pdue' ? pdue : dvue;
+    let deployment;
+    if (Object.prototype.hasOwnProperty.call(instances, model)) {
+        deployment = instances[model];
+    } else if (regionalAlias.test(model)) {
+        try {
+            deployment = await discoverPin(r, region, model);
+        } catch (error) {
+            r.error(error.message);
+            reject(r, 502, `Could not verify a ${region} deployment for ${model}.`);
+            return;
+        }
+        if (deployment === undefined) {
+            reject(r, 400, `No ${region} deployment found for ${model}.`);
+            return;
+        }
+    }
+
+    if (deployment !== undefined) {
+        payload.model = deployment;
         r.variables.amd_request_body = JSON.stringify(payload);
     } else {
         r.rawVariables.amd_request_body = body;
