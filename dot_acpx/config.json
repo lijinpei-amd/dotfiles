@@ -3,10 +3,6 @@
   "agents": {
     "codex": {
       "argv": [
-        "npx",
-        "-y",
-        "--package=@agentclientprotocol/codex-acp@^1.1.5",
-        "--",
         "codex-acp"
       ],
       "env": {
