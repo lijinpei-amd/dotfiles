@@ -54,6 +54,29 @@ class PiProviderTests(unittest.TestCase):
     def render(self, name, data):
         return json.loads(self.chezmoi("cat", self.home / ".pi/agent" / name, data=data))
 
+    def test_gateway_defaults_discovery_and_compaction(self):
+        data = {"llmProxyBaseUrl": "http://proxy.test:1"}
+        providers = self.render("models.json", data)["providers"]
+        settings = self.render("settings.json", data)
+        self.assertEqual(settings["defaultProvider"], "amd-openai-dvue")
+        self.assertEqual(settings["defaultModel"], "GPT-6.2-Sol")
+        self.assertEqual(settings["defaultThinkingLevel"], "high")
+        overrides = settings["compaction"]["modelOverrides"]
+        for name in ("amd-openai", "amd-openai-dvue", "amd-openai-pdue"):
+            provider = providers[name]
+            pattern = provider["modelIdRegex"]
+            self.assertEqual(provider["modelApi"][pattern], "openai-responses")
+            for model in ("gpt-5.6-sol", "gpt-6-sol", "gpt-6.1-sol", "GPT-6.1-Terra",
+                          "GPT-6.2-Astra", "GPT-6.2-Sol", "gpt-6.3-astra"):
+                self.assertRegex(model, pattern)
+                self.assertEqual(overrides[f"{name}/{model}"]["reserveTokens"], 1050000 - 272000)
+            for model in ("gpt-5.5", "GPT-60-Sol", "gpt-5x6-sol", "Claude-Sonnet-5-5"):
+                self.assertNotRegex(model, pattern)
+        data.update(piDefaultProvider="amd-gemini", piDefaultModel="gemini-4-neon")
+        custom = self.render("settings.json", data)
+        self.assertEqual(custom["defaultProvider"], "amd-gemini")
+        self.assertEqual(custom["defaultModel"], "gemini-4-neon")
+
     def test_missing_or_blank_key_omits_deepseek(self):
         for key in (None, "", " \t "):
             with self.subTest(key=key):

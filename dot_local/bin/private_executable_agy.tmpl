@@ -1,0 +1,5 @@
+#!/bin/sh
+# The Gemini client requires a key. Nginx supplies the gateway credential.
+GEMINI_API_KEY=dummy \
+GOOGLE_GEMINI_BASE_URL='{{ .agyProxyBaseUrl | trim | trimSuffix "/" | replace "'" "'\\''" }}/amd-llm-api/Antigravity' \
+exec "$HOME/.local/lib/antigravity/agy" "$@"

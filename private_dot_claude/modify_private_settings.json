@@ -2,7 +2,7 @@
 {{- /*
        .chezmoi.stdin is the current ~/.claude/settings.json; the output
        replaces it. Enforce managed settings while preserving Claude's runtime
-       model preferences: managed top-level keys replace the current ones, env is
+       model preferences except effort: managed top-level keys replace the current ones, env is
        merged, and every other key is passed through. A template rather than a
        script so it needs no shell or jq, which Windows lacks. Preserve the
        existing formatting when the settings already match. Skills come from
@@ -10,13 +10,11 @@
 {{- $llmProxyBaseUrl := index . "llmProxyBaseUrl" | default "http://127.0.0.1:30101" | trimSuffix "/" -}}
 {{- $managed := `{
   "env": {
-    "ANTHROPIC_API_KEY": "dummy",
-    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+    "ANTHROPIC_API_KEY": "dummy"
   },
   "permissions": {
     "defaultMode": "bypassPermissions"
   },
-  "model": "opus[1m]",
   "disableClaudeAiConnectors": true,
   "enabledPlugins": {
     "clangd-lsp@claude-plugins-official": true,
@@ -29,19 +27,29 @@
   "skipDangerousModePermissionPrompt": true,
   "preferredNotifChannel": "iterm2"
 }` | fromJson -}}
-{{- $_ := set $managed "effortLevel" (index . "agentReasoningEffort" | default "xhigh") -}}
+{{- $effort := index . "agentReasoningEffort" | default "high" -}}
+{{- $model := index . "claudeModel" | default "opus[1m]" -}}
+{{- $_ := set $managed "model" $model -}}
+{{- $_ := set $managed "effortLevel" $effort -}}
 {{- $_ := set $managed.env "ANTHROPIC_BASE_URL" (printf "%s/Anthropic" $llmProxyBaseUrl) -}}
-{{- /* Native Windows Claude Code finds Git Bash itself; /bin/bash is not a
-       Windows path. */ -}}
-{{- if ne .chezmoi.os "windows" -}}
-{{-   $_ := set $managed.env "CLAUDE_CODE_SHELL" "/bin/bash" -}}
-{{- end -}}
 {{- $current := dict -}}
 {{- if trim .chezmoi.stdin -}}
 {{-   $current = fromJson .chezmoi.stdin -}}
 {{- end -}}
 {{- $settings := omit $current "env" -}}
-{{- $env := omit (get $current "env" | default dict) "ANTHROPIC_CUSTOM_HEADERS" -}}
+{{- $env := omit (get $current "env" | default dict)
+      "ANTHROPIC_CUSTOM_HEADERS" "CLAUDE_CODE_EFFORT_LEVEL"
+      "CLAUDE_CODE_SHELL" "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" -}}
+{{- /* Claude looks up effort by model, including resolved IDs saved by /effort.
+       Copy before merging so the equality check still sees the old values. */ -}}
+{{- $models := get $current "modelSettings" | default dict | deepCopy -}}
+{{- $_ := set $models $model (get $models $model | default dict) -}}
+{{- range $id, $prefs := $models -}}
+{{-   if or (eq $id $model) (hasKey $prefs "effortLevel") -}}
+{{-     $_ := set $prefs "effortLevel" $effort -}}
+{{-   end -}}
+{{- end -}}
+{{- $_ := set $managed "modelSettings" $models -}}
 {{- range $key, $value := $managed -}}
 {{-   $_ := set $settings $key $value -}}
 {{- end -}}

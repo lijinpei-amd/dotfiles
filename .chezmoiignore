@@ -16,7 +16,7 @@ tests/**
      ".config" ".config/**" -}}
 {{ if index . "msys2" -}}
 **
-{{ range concat $msys2Only (list ".gitconfig" ".gitignore" ".local" ".local/share" ".local/share/nvim-data" ".local/share/nvim-data/**") -}}
+{{ range concat $msys2Only (list ".gitconfig" ".gitignore" ".local/share" ".local/share/nvim-data" ".local/share/nvim-data/**") -}}
 !{{ . }}
 {{ end -}}
 {{ else if eq .chezmoi.os "windows" -}}
@@ -47,4 +47,12 @@ AppData/**
 {{ if or (ne .chezmoi.os "linux") (not (index . "llmGatewayKey" | default "" | trim)) -}}
 proot
 proot/**
+{{ end -}}
+{{- /* Opt in only where the real AGY binary lives under ~/.local/lib. */}}
+{{ if or (ne .chezmoi.os "linux") (not (index . "agyProxyBaseUrl" | default "" | trim)) -}}
+.gemini
+.gemini/**
+.local
+.local/bin
+.local/bin/**
 {{ end -}}

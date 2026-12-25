@@ -8,12 +8,12 @@ The repository manages:
 - Git identity, defaults, and global ignore rules;
 - Readline, tmux, and Neovim configuration;
 - ccache and GDB configuration for LLVM worktrees;
-- Claude Code, Codex, pi, and acpx settings;
+- Claude Code, Codex, pi, Antigravity CLI (`agy`), and acpx settings;
 - local Linux nginx LLM gateway proxy config and tests (`~/proot/nginx`);
-- agent skills shared by Claude Code, Codex, and pi.
+- agent skills shared by Claude Code, Codex, pi, and `agy`.
 
-The ccache, GDB, Git, Claude Code, Codex, and pi files are templates. Absolute paths are
-rendered from the home directory chezmoi applies to.
+The ccache, GDB, Git, and coding agent templates render absolute paths from
+the home directory chezmoi applies to.
 
 ## Per-Machine Settings
 
@@ -24,6 +24,11 @@ Values that differ between machines live in that machine's
 [data]
     llmProxyBaseUrl = "http://<host>:<port>"
     agentReasoningEffort = "high"
+    claudeModel = "opus[1m]"
+    piDefaultProvider = "amd-openai-dvue"
+    piDefaultModel = "GPT-6.2-Sol"
+    agyProxyBaseUrl = "http://127.0.0.1:30110"
+    agyModel = "Gemini 4 Neon"
     nginxListenAddress = "127.0.0.1:30101"
     llmGatewayKey = ""
     deepseekApiKey = ""
@@ -38,7 +43,11 @@ Values that differ between machines live in that machine's
 | Key | Used by |
 | --- | --- |
 | `llmProxyBaseUrl` | Claude Code's `settings.json`, Codex's three provider URLs, and pi's `models.json`: the LLM gateway proxy, before the API route. A trailing slash is optional. |
-| `agentReasoningEffort` | The default reasoning effort for Claude Code, Codex, and pi. Defaults to `xhigh`. |
+| `agentReasoningEffort` | Claude Code, Codex, pi, and AGY default to `high`. Select a level supported by all configured models. |
+| `claudeModel` | Claude Code's model or alias. Defaults to `opus[1m]`. Apply sets the effort for that model and updates existing per-model effort settings. |
+| `piDefaultProvider`, `piDefaultModel` | With a gateway, each apply restores the startup provider and exact model ID. The defaults are `amd-openai-dvue` and `GPT-6.2-Sol`. |
+| `agyProxyBaseUrl` | Enables the Linux AGY launcher and native settings. Use a proxy that serves the Antigravity route described below. |
+| `agyModel` | Native Gemini display name without the effort suffix. Defaults to `Gemini 4 Neon`. |
 | `nginxListenAddress` | Optional listen address and port for the local Linux nginx proxy. If omitted, nginx listens on `127.0.0.1` at the port from `llmProxyBaseUrl`, or 30101 when the URL has no port. |
 | `llmGatewayKey` | Optional AMD APIM subscription key for the local Linux nginx proxy (`~/proot/nginx/conf`). Unset or empty leaves `~/proot/nginx` unmanaged. Set only in machine-local `chezmoi.toml` (`chmod 600`), never in this repository. |
 | `deepseekApiKey` | Optional official DeepSeek API key for pi. A nonempty value adds the `deepseek` provider and includes its models in pi's scope; omitted, empty, or whitespace-only values add nothing. |
@@ -58,10 +67,18 @@ Codex appends routes to `llmProxyBaseUrl`, with providers
 while Codex uses canonical model names and its bundled model metadata.
 Configure these Nginx routes at the chosen proxy before using Codex on a fresh
 machine. Nginx injects the gateway subscription key for all three Codex routes.
-Pi appends `/OpenAI` and `/Anthropic` to the same base URL.
-Claude Code appends `/Anthropic`; Nginx injects the gateway subscription key.
-Its settings contain a dummy API key for the client and need no gateway key
-when rendered by chezmoi.
+
+Pi discovers GPT models on the same three OpenAI routes. The discovery and
+Responses API patterns accept mixed-case GPT prefixes. Compaction overrides
+use exact, case-sensitive `provider/modelId` keys. When adding a model, check
+the gateway's context length and add its ID to the appropriate reserve list
+in `private_dot_pi/private_agent/modify_settings.json`. A reserve of 778,000
+leaves 272,000 tokens before compaction on a 1,050,000-token model.
+
+Claude Code uses `/Anthropic` with a dummy API key. Nginx supplies the
+gateway subscription key. Avoid exporting `ANTHROPIC_CUSTOM_HEADERS` or
+`CLAUDE_CODE_EFFORT_LEVEL` in the parent shell because the client inherits them.
+
 After changing the machine's `llmProxyBaseUrl` or `agentReasoningEffort`, apply
 the agent configs.
 
@@ -81,6 +98,23 @@ chezmoi apply ~/.pi/agent/models.json ~/.pi/agent/settings.json
 ```
 
 The rendered `models.json` is owner-only because it can contain this key.
+
+## Antigravity CLI on Linux
+
+Set `agyProxyBaseUrl` only on machines with the AGY binary installed at
+`~/.local/lib/antigravity/agy`. This opts in to managing `~/.local/bin/agy`
+and `~/.gemini/antigravity-cli/settings.json`. The settings select the
+native Gemini provider, the model with its effort suffix, and the
+`always-proceed` tool policy. The template preserves workspace trust.
+
+The launcher sets `GOOGLE_GEMINI_BASE_URL` and a dummy `GEMINI_API_KEY` for
+AGY alone. The local `/amd-llm-api/Antigravity/` route translates Gemini's
+`/v1beta/` paths to `/VertexGen/v1/` and converts streamed JSON into the
+server-sent events the Gemini client expects. The proxy supplies the real key.
+
+```sh
+chezmoi apply ~/.local/bin/agy ~/.gemini/antigravity-cli/settings.json
+```
 
 ## Agent Skills
 

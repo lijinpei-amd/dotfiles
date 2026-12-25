@@ -85,7 +85,7 @@
 model_provider = "amd_llm_dvue"
 personality = "pragmatic"
 model = "gpt-6.2-sol"
-model_reasoning_effort = {{ index . "agentReasoningEffort" | default "xhigh" | toJson }}
+model_reasoning_effort = {{ index . "agentReasoningEffort" | default "high" | toJson }}
 service_tier = "default"
 
 # --yolo (--dangerously-bypass-approvals-and-sandbox) by default: no approval

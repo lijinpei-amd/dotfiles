@@ -117,10 +117,14 @@ cat > "$test_home/.claude/settings.json" <<'JSON'
   "env": {
     "KEEP_ME": "seeded-env",
     "ANTHROPIC_BASE_URL": "https://stale.invalid",
-    "ANTHROPIC_CUSTOM_HEADERS": "stale-header"
+    "ANTHROPIC_CUSTOM_HEADERS": "stale-header",
+    "CLAUDE_CODE_EFFORT_LEVEL": "xhigh",
+    "CLAUDE_CODE_SHELL": "/bin/bash",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
   },
   "modelSettings": {
-    "seeded-model": {"effortLevel": "high"}
+    "claude-opus-5-5": {"effortLevel": "xhigh", "other": true},
+    "seeded-model": {"other": false}
   }
 }
 JSON
@@ -191,10 +195,14 @@ assert settings["env"]["ANTHROPIC_BASE_URL"] == (
     "http://127.0.0.1:30101/Anthropic"
 )
 assert settings["env"]["ANTHROPIC_API_KEY"] == "dummy"
-assert settings["effortLevel"] == "xhigh"
-assert "ANTHROPIC_CUSTOM_HEADERS" not in settings["env"]
+assert settings["effortLevel"] == "high"
+assert set(settings["env"]) == {"ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "KEEP_ME"}
 assert settings["env"]["KEEP_ME"] == "seeded-env"
-assert settings["modelSettings"] == {"seeded-model": {"effortLevel": "high"}}
+assert settings["modelSettings"] == {
+    "opus[1m]": {"effortLevel": "high"},
+    "claude-opus-5-5": {"effortLevel": "high", "other": True},
+    "seeded-model": {"other": False},
+}
 # Skills come from the skills CLI, not plugins.
 assert settings["extraKnownMarketplaces"] == {}, settings["extraKnownMarketplaces"]
 for retired in ("jinpei-skills", "mattpocock", "anthropic-agent-skills",
@@ -301,7 +309,7 @@ done
 python3 - "$test_home/.codex/config.toml" <<'PY'
 import sys, tomllib
 config = tomllib.load(open(sys.argv[1], "rb"))
-assert config["model_reasoning_effort"] == "xhigh"
+assert config["model_reasoning_effort"] == "high"
 plugins = config["plugins"]
 # Other plugins stay, disabled: skills come only from the skills CLI.
 assert plugins == {
@@ -314,7 +322,7 @@ assert config["marketplaces"] == {
 PY
 
 pi_settings="$test_home/.pi/agent/settings.json"
-test "$(jq -r .defaultThinkingLevel "$pi_settings")" = xhigh
+test "$(jq -r .defaultThinkingLevel "$pi_settings")" = high
 test "$(jq -r .defaultModel "$pi_settings")" = seeded-model
 test "$(jq -r .lastChangelogVersion "$pi_settings")" = 9.9.9
 for retired in git:github.com/lijinpei-amd/skills git:github.com/DietrichGebert/ponytail \
@@ -353,7 +361,7 @@ done
 test ! -e "$test_home/.pi/agent/models.json"
 for proxy_url in http://proxy.test:1 http://proxy.test:1/; do
     proxy_data=$(jq -cn --arg url "$proxy_url" \
-        '{llmProxyBaseUrl: $url, agentReasoningEffort: "high"}')
+        '{llmProxyBaseUrl: $url, agentReasoningEffort: "medium", claudeModel: "sonnet"}')
     cm --override-data "$proxy_data" cat "$test_home/.claude/settings.json" \
         > "$tmp/claude-settings.json"
     python3 - "$tmp/claude-settings.json" <<'PY'
@@ -363,7 +371,10 @@ settings = json.load(open(sys.argv[1]))
 assert settings["env"]["ANTHROPIC_BASE_URL"] == (
     "http://proxy.test:1/Anthropic"
 )
-assert settings["effortLevel"] == "high"
+assert settings["effortLevel"] == "medium"
+assert settings["model"] == "sonnet"
+assert settings["modelSettings"]["sonnet"]["effortLevel"] == "medium"
+assert settings["modelSettings"]["claude-opus-5-5"]["effortLevel"] == "medium"
 PY
     cm --override-data "$proxy_data" cat "$test_home/.codex/config.toml" \
         > "$tmp/codex-config.toml"
@@ -371,7 +382,7 @@ PY
 import sys, tomllib
 
 config = tomllib.load(open(sys.argv[1], "rb"))
-assert config["model_reasoning_effort"] == "high"
+assert config["model_reasoning_effort"] == "medium"
 providers = config["model_providers"]
 assert {key: value["base_url"] for key, value in providers.items()} == {
     "amd_llm": "http://proxy.test:1/OpenAI/",
@@ -380,7 +391,7 @@ assert {key: value["base_url"] for key, value in providers.items()} == {
 }, providers
 PY
     cm --override-data "$proxy_data" cat "$pi_settings" |
-        jq -e '.defaultThinkingLevel == "high"' >/dev/null
+        jq -e '.defaultThinkingLevel == "medium" and .defaultModel == "GPT-6.2-Sol"' >/dev/null
     cm --override-data "$proxy_data" cat "$test_home/.pi/agent/models.json" \
         > "$tmp/pi-models.json"
     python3 - "$tmp/pi-models.json" <<'PY'
@@ -404,6 +415,31 @@ assert gemini.get("modelOverrides") == {
 }, gemini
 PY
 done
+
+# Only manage AGY on Linux hosts that opt into the local Gemini proxy.
+agy_settings="$test_home/.gemini/antigravity-cli/settings.json"
+agy_launcher="$test_home/.local/bin/agy"
+test ! -e "$agy_settings"
+test ! -e "$agy_launcher"
+if [ "$(cm execute-template '{{ .chezmoi.os }}')" = linux ]; then
+    mkdir -p "$(dirname "$agy_settings")" "$(dirname "$agy_launcher")" "$test_home/.local/lib/antigravity"
+    printf '%s\n' '{"trustedWorkspaces":["/project"],"model":"Gemini 4 Neon (XHigh)"}' > "$agy_settings"
+    agy_data='{"agyProxyBaseUrl":"http://proxy.test:2/"}'
+    cm --override-data "$agy_data" --force apply --exclude=scripts,externals "$agy_settings" "$agy_launcher"
+    cm --override-data "$agy_data" verify "$agy_settings" "$agy_launcher"
+    jq -e '.model == "Gemini 4 Neon (High)" and .modelProvider == "gemini" and
+        .toolPermission == "always-proceed" and .trustedWorkspaces == ["/project"]' "$agy_settings" >/dev/null
+    cm --override-data '{"agyProxyBaseUrl":"http://proxy.test:2","agyModel":"Gemini 4 Hydrogen","agentReasoningEffort":"xhigh"}' \
+        cat "$agy_settings" | jq -e '.model == "Gemini 4 Hydrogen (XHigh)"' >/dev/null
+    cat > "$test_home/.local/lib/antigravity/agy" <<'SH'
+#!/bin/sh
+test "$GEMINI_API_KEY" = dummy &&
+test "$GOOGLE_GEMINI_BASE_URL" = http://proxy.test:2/amd-llm-api/Antigravity &&
+test "$#" = 2 && test "$1" = -p && test "$2" = "two words"
+SH
+    chmod +x "$test_home/.local/lib/antigravity/agy"
+    HOME="$test_home" "$agy_launcher" -p "two words"
+fi
 
 skills_cli="$(cm execute-template '{{ .skillsCli }}')"
 read -r -a listed_skills <<< \

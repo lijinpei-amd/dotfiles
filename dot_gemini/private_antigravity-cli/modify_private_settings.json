@@ -1,0 +1,9 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* AGY saves the display name with effort. Keep trustedWorkspaces local. */ -}}
+{{- $settings := .chezmoi.stdin | trim | default "{}" | mustFromJson -}}
+{{- $model := index . "agyModel" | default "Gemini 4 Neon" -}}
+{{- $effort := index . "agentReasoningEffort" | default "high" | title | replace "Xhigh" "XHigh" -}}
+{{- $_ := set $settings "model" (printf "%s (%s)" $model $effort) -}}
+{{- $_ := set $settings "modelProvider" "gemini" -}}
+{{- $_ := set $settings "toolPermission" "always-proceed" -}}
+{{- $settings | toPrettyJson -}}

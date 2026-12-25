@@ -1,96 +1,13 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- /*
        .chezmoi.stdin is the current ~/.pi/agent/settings.json; the output
-       replaces it. pi rewrites this file at runtime -- defaultProvider and
-       defaultModel whenever the model is switched, lastChangelogVersion on
-       startup, anything changed through /settings -- so the managed keys below
-       are enforced, the default model is only seeded where none is set yet, and
-       every other key is passed through untouched. A template rather than a
-       script so it needs no shell or jq, which Windows lacks.
-
-       Preserve the existing formatting when the settings already match.
-       When writing changes, use pi's two-space indent and no trailing newline. */ -}}
-{{- $seed := dict "defaultProvider" "amd-openai-dvue" "defaultModel" "gpt-6.1-sol" -}}
+       replaces it. Keep runtime state such as lastChangelogVersion and set
+       the configured startup model on each apply when using the gateway.
+       Preserve pi's formatting when nothing changes. */ -}}
 {{- /* Skills come from ~/.agents/skills, which the skills CLI fills: see
        .chezmoidata/skills.yaml. "skills" is emptied so an older local-clone
        path cannot load the same skill twice. */ -}}
 {{- $managed := `{
-  "compaction": {
-    "modelOverrides": {
-      "amd-openai/gpt-4.1": {"reserveTokens":775576},
-      "amd-openai/gpt-5": {"reserveTokens":128000},
-      "amd-openai/gpt-5-chat": {"reserveTokens":128000},
-      "amd-openai/gpt-5-codex": {"reserveTokens":128000},
-      "amd-openai/gpt-5-mini": {"reserveTokens":128000},
-      "amd-openai/gpt-5-nano": {"reserveTokens":128000},
-      "amd-openai/gpt-5.1": {"reserveTokens":128000},
-      "amd-openai/gpt-5.1-codex": {"reserveTokens":128000},
-      "amd-openai/gpt-5.1-codex-max": {"reserveTokens":128000},
-      "amd-openai/gpt-5.2": {"reserveTokens":128000},
-      "amd-openai/gpt-5.2-codex": {"reserveTokens":128000},
-      "amd-openai/gpt-5.3-chat": {"reserveTokens":128000},
-      "amd-openai/gpt-5.3-codex": {"reserveTokens":128000},
-      "amd-openai/gpt-5.4": {"reserveTokens":775576},
-      "amd-openai/gpt-5.4-mini": {"reserveTokens":775576},
-      "amd-openai/gpt-5.4-nano": {"reserveTokens":775576},
-      "amd-openai/gpt-5.5": {"reserveTokens":775576},
-      "amd-openai/gpt-5.6-luna": {"reserveTokens":778000},
-      "amd-openai/gpt-5.6-sol": {"reserveTokens":778000},
-      "amd-openai/gpt-5.6-terra": {"reserveTokens":778000},
-      "amd-openai/gpt-6-astra": {"reserveTokens":778000},
-      "amd-openai/gpt-6-luna": {"reserveTokens":778000},
-      "amd-openai/gpt-6-sol": {"reserveTokens":778000},
-      "amd-openai/gpt-6.1-sol": {"reserveTokens":778000},
-      "amd-openai-dvue/gpt-4.1": {"reserveTokens":775576},
-      "amd-openai-dvue/gpt-5": {"reserveTokens":128000},
-      "amd-openai-dvue/gpt-5-chat": {"reserveTokens":128000},
-      "amd-openai-dvue/gpt-5-codex": {"reserveTokens":128000},
-      "amd-openai-dvue/gpt-5-mini": {"reserveTokens":128000},
-      "amd-openai-dvue/gpt-5-nano": {"reserveTokens":128000},
-      "amd-openai-dvue/gpt-5.1": {"reserveTokens":128000},
-      "amd-openai-dvue/gpt-5.1-codex": {"reserveTokens":128000},
-      "amd-openai-dvue/gpt-5.1-codex-max": {"reserveTokens":128000},
-      "amd-openai-dvue/gpt-5.2": {"reserveTokens":128000},
-      "amd-openai-dvue/gpt-5.2-codex": {"reserveTokens":128000},
-      "amd-openai-dvue/gpt-5.3-chat": {"reserveTokens":128000},
-      "amd-openai-dvue/gpt-5.3-codex": {"reserveTokens":128000},
-      "amd-openai-dvue/gpt-5.4": {"reserveTokens":775576},
-      "amd-openai-dvue/gpt-5.4-mini": {"reserveTokens":775576},
-      "amd-openai-dvue/gpt-5.4-nano": {"reserveTokens":775576},
-      "amd-openai-dvue/gpt-5.5": {"reserveTokens":775576},
-      "amd-openai-dvue/gpt-5.6-luna": {"reserveTokens":778000},
-      "amd-openai-dvue/gpt-5.6-sol": {"reserveTokens":778000},
-      "amd-openai-dvue/gpt-5.6-terra": {"reserveTokens":778000},
-      "amd-openai-dvue/gpt-6-astra": {"reserveTokens":778000},
-      "amd-openai-dvue/gpt-6-luna": {"reserveTokens":778000},
-      "amd-openai-dvue/gpt-6-sol": {"reserveTokens":778000},
-      "amd-openai-dvue/gpt-6.1-sol": {"reserveTokens":778000},
-      "amd-openai-pdue/gpt-4.1": {"reserveTokens":775576},
-      "amd-openai-pdue/gpt-5": {"reserveTokens":128000},
-      "amd-openai-pdue/gpt-5-chat": {"reserveTokens":128000},
-      "amd-openai-pdue/gpt-5-codex": {"reserveTokens":128000},
-      "amd-openai-pdue/gpt-5-mini": {"reserveTokens":128000},
-      "amd-openai-pdue/gpt-5-nano": {"reserveTokens":128000},
-      "amd-openai-pdue/gpt-5.1": {"reserveTokens":128000},
-      "amd-openai-pdue/gpt-5.1-codex": {"reserveTokens":128000},
-      "amd-openai-pdue/gpt-5.1-codex-max": {"reserveTokens":128000},
-      "amd-openai-pdue/gpt-5.2": {"reserveTokens":128000},
-      "amd-openai-pdue/gpt-5.2-codex": {"reserveTokens":128000},
-      "amd-openai-pdue/gpt-5.3-chat": {"reserveTokens":128000},
-      "amd-openai-pdue/gpt-5.3-codex": {"reserveTokens":128000},
-      "amd-openai-pdue/gpt-5.4": {"reserveTokens":775576},
-      "amd-openai-pdue/gpt-5.4-mini": {"reserveTokens":775576},
-      "amd-openai-pdue/gpt-5.4-nano": {"reserveTokens":775576},
-      "amd-openai-pdue/gpt-5.5": {"reserveTokens":775576},
-      "amd-openai-pdue/gpt-5.6-luna": {"reserveTokens":778000},
-      "amd-openai-pdue/gpt-5.6-sol": {"reserveTokens":778000},
-      "amd-openai-pdue/gpt-5.6-terra": {"reserveTokens":778000},
-      "amd-openai-pdue/gpt-6-astra": {"reserveTokens":778000},
-      "amd-openai-pdue/gpt-6-luna": {"reserveTokens":778000},
-      "amd-openai-pdue/gpt-6-sol": {"reserveTokens":778000},
-      "amd-openai-pdue/gpt-6.1-sol": {"reserveTokens":778000}
-    }
-  },
   "enabledModels": [
     "amd-anthropic/*",
     "amd-openai/*",
@@ -114,7 +31,30 @@
   "theme": "dark",
   "skills": []
 }` | fromJson -}}
-{{- $_ := set $managed "defaultThinkingLevel" (index . "agentReasoningEffort" | default "xhigh") -}}
+{{- $_ := set $managed "defaultThinkingLevel" (index . "agentReasoningEffort" | default "high") -}}
+{{- if index . "llmProxyBaseUrl" | default "" | trim -}}
+{{-   $_ := set $managed "defaultProvider" (index . "piDefaultProvider" | default "amd-openai-dvue") -}}
+{{-   $_ := set $managed "defaultModel" (index . "piDefaultModel" | default "GPT-6.2-Sol") -}}
+{{- end -}}
+{{- /* Pi uses exact catalog IDs. Compact the 1,050,000-token models at
+       272,000 tokens and retain the previous budgets for older models. */ -}}
+{{- $overrides := dict -}}
+{{- $budgets := dict
+      "128000" (list "gpt-5" "gpt-5-chat" "gpt-5-codex" "gpt-5-mini" "gpt-5-nano"
+                     "gpt-5.1" "gpt-5.1-codex" "gpt-5.1-codex-max" "gpt-5.2"
+                     "gpt-5.2-codex" "gpt-5.3-chat" "gpt-5.3-codex")
+      "775576" (list "gpt-4.1" "gpt-5.4" "gpt-5.4-mini" "gpt-5.4-nano" "gpt-5.5")
+      "778000" (list "gpt-5.6-luna" "gpt-5.6-sol" "gpt-5.6-terra" "gpt-6-astra"
+                     "gpt-6-luna" "gpt-6-sol" "gpt-6.1-sol" "GPT-6.1-Terra"
+                     "GPT-6.2-Astra" "GPT-6.2-Sol" "gpt-6.3-astra") -}}
+{{- range $provider := list "amd-openai" "amd-openai-dvue" "amd-openai-pdue" -}}
+{{-   range $reserve, $models := $budgets -}}
+{{-     range $id := $models -}}
+{{-       $_ := set $overrides (printf "%s/%s" $provider $id) (dict "reserveTokens" (fromJson $reserve)) -}}
+{{-     end -}}
+{{-   end -}}
+{{- end -}}
+{{- $_ := set $managed "compaction" (dict "modelOverrides" $overrides) -}}
 {{- if index . "deepseekApiKey" | default "" | trim -}}
 {{-   $enabledModels := list "deepseek/*" -}}
 {{-   if index . "llmProxyBaseUrl" | default "" | trim -}}
@@ -126,7 +66,7 @@
 {{- if trim .chezmoi.stdin -}}
 {{-   $current = fromJson .chezmoi.stdin -}}
 {{- end -}}
-{{- $settings := $seed -}}
+{{- $settings := dict -}}
 {{- range $key, $value := $current -}}
 {{-   $_ := set $settings $key $value -}}
 {{- end -}}
