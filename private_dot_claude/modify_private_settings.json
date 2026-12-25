@@ -25,11 +25,11 @@
   },
   "extraKnownMarketplaces": {},
   "outputStyle": "Concise",
-  "effortLevel": "xhigh",
   "tui": "default",
   "skipDangerousModePermissionPrompt": true,
   "preferredNotifChannel": "iterm2"
 }` | fromJson -}}
+{{- $_ := set $managed "effortLevel" (index . "agentReasoningEffort" | default "xhigh") -}}
 {{- $_ := set $managed.env "ANTHROPIC_BASE_URL" (printf "%s/Anthropic" $llmProxyBaseUrl) -}}
 {{- /* Native Windows Claude Code finds Git Bash itself; /bin/bash is not a
        Windows path. */ -}}

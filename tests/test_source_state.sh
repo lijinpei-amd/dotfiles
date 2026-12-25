@@ -191,6 +191,7 @@ assert settings["env"]["ANTHROPIC_BASE_URL"] == (
     "http://127.0.0.1:30101/Anthropic"
 )
 assert settings["env"]["ANTHROPIC_API_KEY"] == "dummy"
+assert settings["effortLevel"] == "xhigh"
 assert "ANTHROPIC_CUSTOM_HEADERS" not in settings["env"]
 assert settings["env"]["KEEP_ME"] == "seeded-env"
 assert settings["modelSettings"] == {"seeded-model": {"effortLevel": "high"}}
@@ -300,6 +301,7 @@ done
 python3 - "$test_home/.codex/config.toml" <<'PY'
 import sys, tomllib
 config = tomllib.load(open(sys.argv[1], "rb"))
+assert config["model_reasoning_effort"] == "xhigh"
 plugins = config["plugins"]
 # Other plugins stay, disabled: skills come only from the skills CLI.
 assert plugins == {
@@ -312,6 +314,7 @@ assert config["marketplaces"] == {
 PY
 
 pi_settings="$test_home/.pi/agent/settings.json"
+test "$(jq -r .defaultThinkingLevel "$pi_settings")" = xhigh
 test "$(jq -r .defaultModel "$pi_settings")" = seeded-model
 test "$(jq -r .lastChangelogVersion "$pi_settings")" = 9.9.9
 for retired in git:github.com/lijinpei-amd/skills git:github.com/DietrichGebert/ponytail \
@@ -349,7 +352,8 @@ done
 # left alone rather than failing the whole apply.
 test ! -e "$test_home/.pi/agent/models.json"
 for proxy_url in http://proxy.test:1 http://proxy.test:1/; do
-    proxy_data=$(jq -cn --arg url "$proxy_url" '{llmProxyBaseUrl: $url}')
+    proxy_data=$(jq -cn --arg url "$proxy_url" \
+        '{llmProxyBaseUrl: $url, agentReasoningEffort: "high"}')
     cm --override-data "$proxy_data" cat "$test_home/.claude/settings.json" \
         > "$tmp/claude-settings.json"
     python3 - "$tmp/claude-settings.json" <<'PY'
@@ -359,19 +363,24 @@ settings = json.load(open(sys.argv[1]))
 assert settings["env"]["ANTHROPIC_BASE_URL"] == (
     "http://proxy.test:1/Anthropic"
 )
+assert settings["effortLevel"] == "high"
 PY
     cm --override-data "$proxy_data" cat "$test_home/.codex/config.toml" \
         > "$tmp/codex-config.toml"
     python3 - "$tmp/codex-config.toml" <<'PY'
 import sys, tomllib
 
-providers = tomllib.load(open(sys.argv[1], "rb"))["model_providers"]
+config = tomllib.load(open(sys.argv[1], "rb"))
+assert config["model_reasoning_effort"] == "high"
+providers = config["model_providers"]
 assert {key: value["base_url"] for key, value in providers.items()} == {
     "amd_llm": "http://proxy.test:1/OpenAI/",
     "amd_llm_dvue": "http://proxy.test:1/OpenAI-dvue/",
     "amd_llm_pdue": "http://proxy.test:1/OpenAI-pdue/",
 }, providers
 PY
+    cm --override-data "$proxy_data" cat "$pi_settings" |
+        jq -e '.defaultThinkingLevel == "high"' >/dev/null
     cm --override-data "$proxy_data" cat "$test_home/.pi/agent/models.json" \
         > "$tmp/pi-models.json"
     python3 - "$tmp/pi-models.json" <<'PY'
@@ -633,6 +642,9 @@ if [ "$(cm execute-template '{{ .chezmoi.os }}')" = linux ]; then
     cm --override-data '{"llmGatewayKey": "test-gateway-key", "llmProxyBaseUrl": "http://127.0.0.1:30104/"}' \
         cat "$test_home/proot/nginx/conf/nginx.conf" |
         grep -Fq 'listen       127.0.0.1:30104;'
+    cm --override-data '{"llmGatewayKey": "test-gateway-key", "llmProxyBaseUrl": "http://127.0.0.1:30104/", "nginxListenAddress": "127.0.0.2:30105"}' \
+        cat "$test_home/proot/nginx/conf/nginx.conf" |
+        grep -Fq 'listen       127.0.0.2:30105;'
     grep -Fq 'keepalive 32;' "$test_home/proot/nginx/conf/nginx.conf"
     if grep -Fq 'test-gateway-key' "$test_home/proot/nginx/conf/nginx.conf"; then
         echo "error: nginx.conf must not contain the gateway key" >&2

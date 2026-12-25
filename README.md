@@ -23,6 +23,8 @@ Values that differ between machines live in that machine's
 ```toml
 [data]
     llmProxyBaseUrl = "http://<host>:<port>"
+    agentReasoningEffort = "high"
+    nginxListenAddress = "127.0.0.1:30101"
     llmGatewayKey = ""
     deepseekApiKey = ""
     gitName = "<name>"
@@ -36,7 +38,9 @@ Values that differ between machines live in that machine's
 | Key | Used by |
 | --- | --- |
 | `llmProxyBaseUrl` | Claude Code's `settings.json`, Codex's three provider URLs, and pi's `models.json`: the LLM gateway proxy, before the API route. A trailing slash is optional. |
-| `llmGatewayKey` | Optional AMD APIM subscription key for the local Linux nginx proxy (`~/proot/nginx/conf`). The proxy listens on `127.0.0.1` at `llmProxyBaseUrl`'s port, 30101 when it has none. Unset or empty leaves `~/proot/nginx` unmanaged. Set only in machine-local `chezmoi.toml` (`chmod 600`), never in this repository. |
+| `agentReasoningEffort` | The default reasoning effort for Claude Code, Codex, and pi. Defaults to `xhigh`. |
+| `nginxListenAddress` | Optional listen address and port for the local Linux nginx proxy. If omitted, nginx listens on `127.0.0.1` at the port from `llmProxyBaseUrl`, or 30101 when the URL has no port. |
+| `llmGatewayKey` | Optional AMD APIM subscription key for the local Linux nginx proxy (`~/proot/nginx/conf`). Unset or empty leaves `~/proot/nginx` unmanaged. Set only in machine-local `chezmoi.toml` (`chmod 600`), never in this repository. |
 | `deepseekApiKey` | Optional official DeepSeek API key for pi. A nonempty value adds the `deepseek` provider and includes its models in pi's scope; omitted, empty, or whitespace-only values add nothing. |
 | `gitName`, `gitEmail` | `~/.gitconfig`'s `user.name` and `user.email`. There is no default: each is written only when set and non-empty. |
 | `gitProxy` | `~/.gitconfig`'s `http.proxy`, such as `http://127.0.0.1:7890`, which git uses for both HTTP and HTTPS remotes. Unset or empty, none is written. |
@@ -58,10 +62,11 @@ Pi appends `/OpenAI` and `/Anthropic` to the same base URL.
 Claude Code appends `/Anthropic`; Nginx injects the gateway subscription key.
 Its settings contain a dummy API key for the client and need no gateway key
 when rendered by chezmoi.
-After changing the machine's `llmProxyBaseUrl`, apply all three configs:
+After changing the machine's `llmProxyBaseUrl` or `agentReasoningEffort`, apply
+the agent configs.
 
 ```sh
-chezmoi apply ~/.claude/settings.json ~/.codex/config.toml ~/.pi/agent/models.json
+chezmoi apply ~/.claude/settings.json ~/.codex/config.toml ~/.pi/agent/{models,settings}.json
 ```
 
 To enable official DeepSeek, set `deepseekApiKey` only in the machine-local

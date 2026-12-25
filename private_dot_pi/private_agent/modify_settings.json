@@ -15,7 +15,6 @@
        .chezmoidata/skills.yaml. "skills" is emptied so an older local-clone
        path cannot load the same skill twice. */ -}}
 {{- $managed := `{
-  "defaultThinkingLevel": "xhigh",
   "compaction": {
     "modelOverrides": {
       "amd-openai/gpt-4.1": {"reserveTokens":775576},
@@ -115,6 +114,7 @@
   "theme": "dark",
   "skills": []
 }` | fromJson -}}
+{{- $_ := set $managed "defaultThinkingLevel" (index . "agentReasoningEffort" | default "xhigh") -}}
 {{- if index . "deepseekApiKey" | default "" | trim -}}
 {{-   $enabledModels := list "deepseek/*" -}}
 {{-   if index . "llmProxyBaseUrl" | default "" | trim -}}
