@@ -57,5 +57,8 @@ if [ -d "$__rocq_prefix" ]; then
 fi
 unset __rocq_prefix
 
+# Use Claude Code's user settings in acpx sessions.
+export ACPX_CLAUDE_INCLUDE_USER_SETTINGS=1
+
 [ -r "$HOME/.env_login.sh" ] && source "$HOME/.env_login.sh"
 true

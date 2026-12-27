@@ -27,7 +27,6 @@ Values that differ between machines live in that machine's
     claudeModel = "opus[1m]"
     piDefaultProvider = "amd-openai-dvue"
     piDefaultModel = "GPT-6.2-Sol"
-    agyProxyBaseUrl = "http://127.0.0.1:30110"
     agyModel = "Gemini 4 Neon"
     nginxListenAddress = "127.0.0.1:30101"
     llmGatewayKey = ""
@@ -42,11 +41,10 @@ Values that differ between machines live in that machine's
 
 | Key | Used by |
 | --- | --- |
-| `llmProxyBaseUrl` | Claude Code's `settings.json`, Codex's three provider URLs, and pi's `models.json`: the LLM gateway proxy, before the API route. A trailing slash is optional. |
+| `llmProxyBaseUrl` | The LLM gateway proxy for Claude Code, Codex, pi, and AGY, before the API route. A trailing slash is optional. |
 | `agentReasoningEffort` | Claude Code, Codex, pi, and AGY default to `high`. Select a level supported by all configured models. |
 | `claudeModel` | Claude Code's model or alias. Defaults to `opus[1m]`. Apply sets the effort for that model and updates existing per-model effort settings. |
 | `piDefaultProvider`, `piDefaultModel` | With a gateway, each apply restores the startup provider and exact model ID. The defaults are `amd-openai-dvue` and `GPT-6.2-Sol`. |
-| `agyProxyBaseUrl` | Enables the Linux AGY launcher and native settings. Use a proxy that serves the Antigravity route described below. |
 | `agyModel` | Native Gemini display name without the effort suffix. Defaults to `Gemini 4 Neon`. |
 | `nginxListenAddress` | Optional listen address and port for the local Linux nginx proxy. If omitted, nginx listens on `127.0.0.1` at the port from `llmProxyBaseUrl`, or 30101 when the URL has no port. |
 | `llmGatewayKey` | Optional AMD APIM subscription key for the local Linux nginx proxy (`~/proot/nginx/conf`). Unset or empty leaves `~/proot/nginx` unmanaged. Set only in machine-local `chezmoi.toml` (`chmod 600`), never in this repository. |
@@ -56,10 +54,11 @@ Values that differ between machines live in that machine's
 | `gitIncludeIf` | `~/.gitconfig`'s `[includeIf]` sections: each key is a condition, each value the file to include when it holds. They come last, so an included `user.name` or `user.email` overrides `gitName` or `gitEmail`. Unset, none are written. |
 | `msys2` | When true, only what MSYS2 uses is managed: the bash, zsh, and tmux setup, Git, ccache, Neovim, and GDB; see [Windows](#windows). Other per-machine keys, such as the Git identity, go in the same config. |
 
-When `llmProxyBaseUrl` is unset or empty, Claude Code and Codex default to
+When `llmProxyBaseUrl` is unset or empty, Claude Code, Codex, and AGY default to
 `http://127.0.0.1:30101`. Pi's `models.json` is left unmanaged when neither a
 nonempty `llmProxyBaseUrl` nor `deepseekApiKey` is configured. On existing
-machines, replace `codexProxyBaseUrl` and `piProxyBaseUrl` with `llmProxyBaseUrl`.
+machines, use `llmProxyBaseUrl` in place of `codexProxyBaseUrl`, `piProxyBaseUrl`,
+or `agyProxyBaseUrl`.
 
 Codex appends routes to `llmProxyBaseUrl`, with providers
 `amd_llm` (`/OpenAI/`), `amd_llm_dvue` (`/OpenAI-dvue/`, the default), and
@@ -101,14 +100,16 @@ The rendered `models.json` is owner-only because it can contain this key.
 
 ## Antigravity CLI on Linux
 
-Set `agyProxyBaseUrl` only on machines with the AGY binary installed at
-`~/.local/lib/antigravity/agy`. This opts in to managing `~/.local/bin/agy`
-and `~/.gemini/antigravity-cli/settings.json`. The settings select the
-native Gemini provider, the model with its effort suffix, and the
+Chezmoi always manages the Linux launcher at `~/.local/bin/agy` and the
+settings at `~/.gemini/antigravity-cli/settings.json`. Install the native AGY
+binary at `~/.local/lib/antigravity/agy`. If it is already installed at
+`~/.local/bin/agy`, move it before applying the launcher. The settings select
+the native Gemini provider, the model with its effort suffix, and the
 `always-proceed` tool policy. The template preserves workspace trust.
 
-The launcher sets `GOOGLE_GEMINI_BASE_URL` and a dummy `GEMINI_API_KEY` for
-AGY alone. The local `/amd-llm-api/Antigravity/` route translates Gemini's
+The launcher sets `GOOGLE_GEMINI_BASE_URL` to `llmProxyBaseUrl` followed by
+`/amd-llm-api/Antigravity`, and sets a dummy `GEMINI_API_KEY` for AGY alone.
+The proxy's `/amd-llm-api/Antigravity/` route translates Gemini's
 `/v1beta/` paths to `/VertexGen/v1/` and converts streamed JSON into the
 server-sent events the Gemini client expects. The proxy supplies the real key.
 

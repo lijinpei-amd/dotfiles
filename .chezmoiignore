@@ -48,8 +48,8 @@ AppData/**
 proot
 proot/**
 {{ end -}}
-{{- /* Opt in only where the real AGY binary lives under ~/.local/lib. */}}
-{{ if or (ne .chezmoi.os "linux") (not (index . "agyProxyBaseUrl" | default "" | trim)) -}}
+{{- /* The AGY proxy launcher and native settings are Linux-only. */}}
+{{ if ne .chezmoi.os "linux" -}}
 .gemini
 .gemini/**
 .local

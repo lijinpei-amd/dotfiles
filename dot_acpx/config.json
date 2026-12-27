@@ -1,26 +1,16 @@
 {
   "defaultPermissions": "approve-all",
   "agents": {
-    "codex": {
-      "argv": [
-        "codex-acp"
-      ],
-      "env": {
-        "INITIAL_AGENT_MODE": "agent-full-access"
-      }
-    },
     "agy": {
       "argv": [
         "agy",
-        "acp",
-        "--dangerously-skip-permissions"
+        "acp"
       ]
     },
     "antigravity": {
       "argv": [
         "agy",
-        "acp",
-        "--dangerously-skip-permissions"
+        "acp"
       ]
     }
   }

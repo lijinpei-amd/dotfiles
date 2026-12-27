@@ -415,29 +415,38 @@ assert "modelOverrides" not in gemini, gemini
 PY
 done
 
-# Only manage AGY on Linux hosts that opt into the local Gemini proxy.
+# Linux manages AGY even without a configured gateway, using the shared fallback.
 agy_settings="$test_home/.gemini/antigravity-cli/settings.json"
 agy_launcher="$test_home/.local/bin/agy"
-test ! -e "$agy_settings"
-test ! -e "$agy_launcher"
 if [ "$(cm execute-template '{{ .chezmoi.os }}')" = linux ]; then
-    mkdir -p "$(dirname "$agy_settings")" "$(dirname "$agy_launcher")" "$test_home/.local/lib/antigravity"
+    if ! test -f "$agy_settings" || ! test -x "$agy_launcher"; then
+        echo 'Linux AGY settings and launcher must be managed without proxy opt-in' >&2
+        exit 1
+    fi
+    mkdir -p "$test_home/.local/lib/antigravity"
+    cat > "$test_home/.local/lib/antigravity/agy" <<'SH'
+#!/bin/sh
+test "$GEMINI_API_KEY" = dummy &&
+test "$GOOGLE_GEMINI_BASE_URL" = "$AGY_EXPECTED_URL" &&
+test "$#" = 2 && test "$1" = -p && test "$2" = "two words"
+SH
+    chmod +x "$test_home/.local/lib/antigravity/agy"
+    HOME="$test_home" AGY_EXPECTED_URL=http://127.0.0.1:30101/amd-llm-api/Antigravity \
+        "$agy_launcher" -p "two words"
     printf '%s\n' '{"trustedWorkspaces":["/project"],"model":"Gemini 4 Neon (XHigh)"}' > "$agy_settings"
-    agy_data='{"agyProxyBaseUrl":"http://proxy.test:2/"}'
+    agy_data='{"llmProxyBaseUrl":"http://proxy.test:2/"}'
     cm --override-data "$agy_data" --force apply --exclude=scripts,externals "$agy_settings" "$agy_launcher"
     cm --override-data "$agy_data" verify "$agy_settings" "$agy_launcher"
     jq -e '.model == "Gemini 4 Neon (High)" and .modelProvider == "gemini" and
         .toolPermission == "always-proceed" and .trustedWorkspaces == ["/project"]' "$agy_settings" >/dev/null
-    cm --override-data '{"agyProxyBaseUrl":"http://proxy.test:2","agyModel":"Gemini 4 Hydrogen","agentReasoningEffort":"xhigh"}' \
+    cm --override-data '{"agyModel":"Gemini 4 Hydrogen","agentReasoningEffort":"xhigh"}' \
         cat "$agy_settings" | jq -e '.model == "Gemini 4 Hydrogen (XHigh)"' >/dev/null
-    cat > "$test_home/.local/lib/antigravity/agy" <<'SH'
-#!/bin/sh
-test "$GEMINI_API_KEY" = dummy &&
-test "$GOOGLE_GEMINI_BASE_URL" = http://proxy.test:2/amd-llm-api/Antigravity &&
-test "$#" = 2 && test "$1" = -p && test "$2" = "two words"
-SH
-    chmod +x "$test_home/.local/lib/antigravity/agy"
-    HOME="$test_home" "$agy_launcher" -p "two words"
+    HOME="$test_home" AGY_EXPECTED_URL=http://proxy.test:2/amd-llm-api/Antigravity \
+        "$agy_launcher" -p "two words"
+    cm --force apply --exclude=scripts,externals "$agy_launcher"
+else
+    test ! -e "$agy_settings"
+    test ! -e "$agy_launcher"
 fi
 
 skills_cli="$(cm execute-template '{{ .skillsCli }}')"
