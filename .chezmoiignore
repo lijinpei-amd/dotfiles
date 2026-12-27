@@ -48,11 +48,14 @@ AppData/**
 proot
 proot/**
 {{ end -}}
-{{- /* The AGY proxy launcher and native settings are Linux-only. */}}
-{{ if ne .chezmoi.os "linux" -}}
+{{- /* AGY settings and launchers are for native Linux and Windows profiles. */}}
+{{ if not (has .chezmoi.os (list "linux" "windows")) -}}
 .gemini
 .gemini/**
 .local
 .local/bin
 .local/bin/**
+{{ end -}}
+{{ if ne .chezmoi.os "windows" -}}
+.local/bin/agy.ps1
 {{ end -}}

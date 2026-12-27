@@ -117,6 +117,26 @@ server-sent events the Gemini client expects. The proxy supplies the real key.
 chezmoi apply ~/.local/bin/agy ~/.gemini/antigravity-cli/settings.json
 ```
 
+## Antigravity CLI on Windows
+
+Install `Google.AntigravityCLI` with WinGet and keep `~/.local/bin` ahead of
+WinGet's `Links` directory on `PATH`. In the native Windows chezmoi profile,
+apply the launchers (`agy` for Git Bash and `agy.ps1` for PowerShell), AGY
+settings, and ACPX config:
+
+```powershell
+chezmoi apply "$HOME/.local/bin/agy" "$HOME/.local/bin/agy.ps1" `
+  "$HOME/.gemini/antigravity-cli/settings.json" "$HOME/.acpx/config.json"
+```
+
+Both launchers call WinGet's `agy.exe` directly and set the same gateway URL
+and dummy key as the Linux launcher. ACPX sets those variables on its Windows
+`agy acp` process without changing the agent command. Use Git Bash or
+PowerShell for the proxy; bare `agy` in Command Prompt finds WinGet's binary
+and does not use the launchers. Chezmoi sets `modelProvider` to `gemini` and
+preserves the other native Antigravity settings, including tool permissions
+and workspace trust.
+
 ## Agent Skills
 
 `.chezmoidata/skills.yaml` lists the skills for Claude Code, Codex, pi, and

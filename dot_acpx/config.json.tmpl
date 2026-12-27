@@ -1,0 +1,6 @@
+{{- $agent := dict "argv" (list "agy" "acp") -}}
+{{- if eq .chezmoi.os "windows" -}}
+{{- $proxy := index . "llmProxyBaseUrl" | default "" | trim | default "http://127.0.0.1:30101" | trimSuffix "/" -}}
+{{- $_ := set $agent "env" (dict "GEMINI_API_KEY" "dummy" "GOOGLE_GEMINI_BASE_URL" (print $proxy "/amd-llm-api/Antigravity")) -}}
+{{- end -}}
+{{ dict "defaultPermissions" "approve-all" "agents" (dict "agy" $agent "antigravity" $agent) | toPrettyJson }}

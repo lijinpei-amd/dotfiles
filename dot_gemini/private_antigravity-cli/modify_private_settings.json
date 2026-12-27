@@ -1,9 +1,11 @@
 {{- /* chezmoi:modify-template */ -}}
-{{- /* AGY saves the display name with effort. Keep trustedWorkspaces local. */ -}}
+{{- /* Select Gemini so AGY uses the gateway instead of Google sign-in. */ -}}
 {{- $settings := .chezmoi.stdin | trim | default "{}" | mustFromJson -}}
+{{- $_ := set $settings "modelProvider" "gemini" -}}
+{{- if eq .chezmoi.os "linux" -}}
 {{- $model := index . "agyModel" | default "Gemini 4 Neon" -}}
 {{- $effort := index . "agentReasoningEffort" | default "high" | title | replace "Xhigh" "XHigh" -}}
 {{- $_ := set $settings "model" (printf "%s (%s)" $model $effort) -}}
-{{- $_ := set $settings "modelProvider" "gemini" -}}
 {{- $_ := set $settings "toolPermission" "always-proceed" -}}
+{{- end -}}
 {{- $settings | toPrettyJson -}}

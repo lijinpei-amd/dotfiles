@@ -1,0 +1,13 @@
+{{- $proxy := index . "llmProxyBaseUrl" | default "" | trim | default "http://127.0.0.1:30101" | trimSuffix "/" -}}
+$previousKey = $env:GEMINI_API_KEY
+$previousUrl = $env:GOOGLE_GEMINI_BASE_URL
+try {
+    $env:GEMINI_API_KEY = 'dummy'
+    $env:GOOGLE_GEMINI_BASE_URL = '{{ $proxy | replace "'" "''" }}/amd-llm-api/Antigravity'
+    & "$env:LOCALAPPDATA\Microsoft\WinGet\Links\agy.exe" @args
+    $status = $LASTEXITCODE
+} finally {
+    $env:GEMINI_API_KEY = $previousKey
+    $env:GOOGLE_GEMINI_BASE_URL = $previousUrl
+}
+exit $status

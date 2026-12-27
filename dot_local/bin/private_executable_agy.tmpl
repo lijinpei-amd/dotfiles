@@ -3,4 +3,4 @@
 # The Gemini client requires a key. Nginx supplies the gateway credential.
 GEMINI_API_KEY=dummy \
 GOOGLE_GEMINI_BASE_URL='{{ $proxy | replace "'" "'\\''" }}/amd-llm-api/Antigravity' \
-exec "$HOME/.local/lib/antigravity/agy" "$@"
+exec {{ if eq .chezmoi.os "windows" }}"$(cygpath -u "$LOCALAPPDATA")/Microsoft/WinGet/Links/agy.exe"{{ else }}"$HOME/.local/lib/antigravity/agy"{{ end }} "$@"

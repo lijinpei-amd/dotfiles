@@ -444,6 +444,56 @@ SH
     HOME="$test_home" AGY_EXPECTED_URL=http://proxy.test:2/amd-llm-api/Antigravity \
         "$agy_launcher" -p "two words"
     cm --force apply --exclude=scripts,externals "$agy_launcher"
+elif $windows; then
+    agy_ps1="$test_home/.local/bin/agy.ps1"
+    agy_data='{"llmProxyBaseUrl":"http://proxy.test:2/"}'
+    mkdir -p "$(dirname "$agy_settings")"
+    printf '%s\n' '{"modelProvider":"google","toolPermission":"ask","trustedWorkspaces":["C:/project"]}' > "$agy_settings"
+    cm --override-data "$agy_data" --force apply --exclude=scripts,externals \
+        "$agy_settings" "$agy_launcher" "$agy_ps1" "$test_home/.acpx/config.json"
+    node -e '
+        const assert = require("node:assert/strict");
+        assert.deepEqual(require(process.argv[1]), {
+            modelProvider: "gemini", toolPermission: "ask", trustedWorkspaces: ["C:/project"],
+        });
+    ' "$(cygpath -w "$agy_settings")"
+
+    # Use a native executable to check the environment, arguments, and exit status.
+    agy_appdata="$tmp/agy appdata"
+    mkdir -p "$agy_appdata/Microsoft/WinGet/Links"
+    cp -- "$(command -v node.exe)" "$agy_appdata/Microsoft/WinGet/Links/agy.exe"
+    cat > "$tmp/check-agy.cjs" <<'JS'
+const assert = require('node:assert/strict');
+assert.equal(process.env.GEMINI_API_KEY, 'dummy');
+assert.equal(process.env.GOOGLE_GEMINI_BASE_URL, 'http://proxy.test:2/amd-llm-api/Antigravity');
+assert.deepEqual(process.argv.slice(2), ['-p', 'two words & more | "quoted"']);
+process.exit(23);
+JS
+    check_agy() {
+        local status=0
+        LOCALAPPDATA="$(cygpath -w "$agy_appdata")" "$@" || status=$?
+        test "$status" = 23
+    }
+    agy_prompt='two words & more | "quoted"'
+    check_agy "$agy_launcher" "$(cygpath -w "$tmp/check-agy.cjs")" -p "$agy_prompt"
+    AGY_WRAPPER="$(cygpath -w "$agy_ps1")" AGY_CHECK="$(cygpath -w "$tmp/check-agy.cjs")" \
+        AGY_PROMPT="$agy_prompt" check_agy pwsh -NoProfile -Command '
+        $env:GEMINI_API_KEY = "parent"
+        & $env:AGY_WRAPPER $env:AGY_CHECK -p $env:AGY_PROMPT
+        if ($env:GEMINI_API_KEY -ne "parent") { throw "Launcher leaked the dummy key" }
+        exit $LASTEXITCODE
+    '
+    node -e '
+        const assert = require("node:assert/strict");
+        const { agents } = require(process.argv[1]);
+        for (const name of ["agy", "antigravity"]) {
+            assert.deepEqual(agents[name], {
+                argv: ["agy", "acp"],
+                env: { GEMINI_API_KEY: "dummy", GOOGLE_GEMINI_BASE_URL: "http://proxy.test:2/amd-llm-api/Antigravity" },
+            });
+        }
+    ' "$(cygpath -w "$test_home/.acpx/config.json")"
+    cm --force apply --exclude=scripts,externals "$agy_launcher" "$agy_ps1" "$test_home/.acpx/config.json"
 else
     test ! -e "$agy_settings"
     test ! -e "$agy_launcher"
@@ -652,7 +702,8 @@ test "$(cm --override-data '{"msys2": true}' managed --include=externals |
 # AppData is not managed.
 if $windows; then
     test "$(cm managed --include=files,externals | grep -v '^\.\(claude\|codex\|pi\)/')" = \
-        "$(printf '%s\n' .gitconfig .gitignore \
+        "$(printf '%s\n' .acpx/config.json .gemini/antigravity-cli/settings.json \
+            .gitconfig .gitignore .local/bin/agy .local/bin/agy.ps1 \
             AppData/Local/ccache/ccache.conf \
             AppData/Local/nvim-data/site/autoload/plug.vim \
             AppData/Local/nvim/init.lua)"
