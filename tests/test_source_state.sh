@@ -409,10 +409,9 @@ gemini = providers["amd-gemini"]
 assert gemini["api"] == "openai-completions", gemini
 assert gemini["discoverModels"] is True, gemini
 assert gemini["modelIdRegex"] == "^gemini-", gemini
-assert gemini.get("modelOverrides") == {
-    "gemini-4-neon": {"thinkingLevelMap": {"xhigh": "xhigh"}},
-    "gemini-4-hydrogen": {"thinkingLevelMap": {"xhigh": "xhigh"}},
-}, gemini
+assert gemini["metadataUrl"] == "https://models.dev/api.json", gemini
+assert gemini["metadataProvider"] == "google", gemini
+assert "modelOverrides" not in gemini, gemini
 PY
 done
 
