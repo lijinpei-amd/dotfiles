@@ -29,6 +29,7 @@
     }
   ],
   "theme": "dark",
+  "tuiMode": "regular",
   "skills": []
 }` | fromJson -}}
 {{- $_ := set $managed "defaultThinkingLevel" (index . "agentReasoningEffort" | default "high") -}}
