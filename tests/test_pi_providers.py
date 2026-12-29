@@ -77,7 +77,7 @@ class PiProviderTests(unittest.TestCase):
         self.assertEqual(custom["defaultProvider"], "amd-gemini")
         self.assertEqual(custom["defaultModel"], "gemini-4-neon")
 
-    def test_neon_is_selectable_through_both_gateway_protocols(self):
+    def test_neon_and_carbon_are_selectable_through_both_gateway_protocols(self):
         data = {"llmProxyBaseUrl": "http://proxy.test:1/"}
         providers = self.render("models.json", data)["providers"]
         scope = self.render("settings.json", data)["enabledModels"]
@@ -91,9 +91,16 @@ class PiProviderTests(unittest.TestCase):
                 self.assertEqual(provider["api"], api)
                 self.assertEqual(provider["baseUrl"], f"http://proxy.test:1/amd-llm-api/{route}")
                 self.assertEqual(provider["apiKey"], "dummy")
-                neon = next((model for model in provider.get("models", [])
-                             if model["id"] == "gemini-4-neon"), {})
-                self.assertIs(neon.get("reasoning"), True)
+                models = {model["id"]: model for model in provider.get("models", [])}
+                for model_id in ("gemini-4-neon", "gemini-4-carbon"):
+                    self.assertIn(model_id, models)
+                    self.assertIs(models[model_id]["reasoning"], True)
+                carbon = models["gemini-4-carbon"]
+                self.assertEqual(carbon["input"], ["text", "image"])
+                self.assertEqual(carbon["thinkingLevelMap"], {
+                    "off": None, "minimal": None, "low": "low", "medium": "medium",
+                    "high": "high", "xhigh": None, "max": None,
+                })
                 self.assertIn(f"{name}/*", scope)
         unified = providers["amd-gemini-unified"]
         self.assertIs(unified["discoverModels"], True)

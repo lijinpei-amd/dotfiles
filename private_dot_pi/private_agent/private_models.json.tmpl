@@ -18,6 +18,16 @@
       "metadataProvider": "openai"
     },
 {{- end }}
+{{- $carbon := dict
+  "id" "gemini-4-carbon"
+  "name" "Gemini 4 Carbon"
+  "reasoning" true
+  "thinkingLevelMap" (dict "off" nil "minimal" nil "low" "low" "medium" "medium" "high" "high" "xhigh" nil "max" nil)
+  "input" (list "text" "image")
+  "contextWindow" 1048576
+  "maxTokens" 65536
+  "cost" (dict "input" 4 "output" 20 "cacheRead" 0.2 "cacheWrite" 0)
+}}
     "amd-anthropic": {
       "baseUrl": "{{ $llmProxyBaseUrl }}/Anthropic/",
       "api": "anthropic-messages",
@@ -41,7 +51,8 @@
           "contextWindow": 1048576,
           "maxTokens": 65536,
           "cost": { "input": 3, "output": 15, "cacheRead": 0.15, "cacheWrite": 0 }
-        }
+        },
+        {{ $carbon | toJson }}
       ]
     },
     "amd-gemini-unified": {
@@ -59,7 +70,8 @@
           "reasoning": true,
           "contextWindow": 1000000,
           "maxTokens": 8192
-        }
+        },
+        {{ $carbon | toJson }}
       ]
     }
 {{- end }}
