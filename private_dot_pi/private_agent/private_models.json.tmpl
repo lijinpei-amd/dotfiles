@@ -29,13 +29,38 @@
       "apiKey": "dummy"
     },
     "amd-gemini": {
-      "baseUrl": "{{ $llmProxyBaseUrl }}/amd-llm-api/Unified/v1/",
+      "baseUrl": "{{ $llmProxyBaseUrl }}/amd-llm-api/Antigravity/v1beta",
+      "api": "google-generative-ai",
+      "apiKey": "dummy",
+      "models": [
+        {
+          "id": "gemini-4-neon",
+          "name": "Gemini 4 Neon",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 1048576,
+          "maxTokens": 65536,
+          "cost": { "input": 3, "output": 15, "cacheRead": 0.15, "cacheWrite": 0 }
+        }
+      ]
+    },
+    "amd-gemini-unified": {
+      "baseUrl": "{{ $llmProxyBaseUrl }}/amd-llm-api/Unified/v1",
       "api": "openai-completions",
       "discoverModels": true,
       "modelIdRegex": "^gemini-",
       "apiKey": "dummy",
       "metadataUrl": "https://models.dev/api.json",
-      "metadataProvider": "google"
+      "metadataProvider": "google",
+      "models": [
+        {
+          "id": "gemini-4-neon",
+          "name": "Gemini 4 Neon",
+          "reasoning": true,
+          "contextWindow": 1000000,
+          "maxTokens": 8192
+        }
+      ]
     }
 {{- end }}
 {{- if $deepseekApiKey }}

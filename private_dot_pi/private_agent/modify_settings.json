@@ -13,7 +13,8 @@
     "amd-openai/*",
     "amd-openai-dvue/*",
     "amd-openai-pdue/*",
-    "amd-gemini/*"
+    "amd-gemini/*",
+    "amd-gemini-unified/*"
   ],
   "packages": [
     "npm:pi-subagents",

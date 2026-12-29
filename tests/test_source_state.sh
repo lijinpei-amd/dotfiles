@@ -403,15 +403,9 @@ assert {key: value["baseUrl"] for key, value in providers.items()} == {
     "amd-openai-dvue": "http://proxy.test:1/OpenAI-dvue/",
     "amd-openai-pdue": "http://proxy.test:1/OpenAI-pdue/",
     "amd-anthropic": "http://proxy.test:1/Anthropic/",
-    "amd-gemini": "http://proxy.test:1/amd-llm-api/Unified/v1/",
+    "amd-gemini": "http://proxy.test:1/amd-llm-api/Antigravity/v1beta",
+    "amd-gemini-unified": "http://proxy.test:1/amd-llm-api/Unified/v1",
 }, providers
-gemini = providers["amd-gemini"]
-assert gemini["api"] == "openai-completions", gemini
-assert gemini["discoverModels"] is True, gemini
-assert gemini["modelIdRegex"] == "^gemini-", gemini
-assert gemini["metadataUrl"] == "https://models.dev/api.json", gemini
-assert gemini["metadataProvider"] == "google", gemini
-assert "modelOverrides" not in gemini, gemini
 PY
 done
 

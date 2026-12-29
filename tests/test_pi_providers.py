@@ -77,6 +77,30 @@ class PiProviderTests(unittest.TestCase):
         self.assertEqual(custom["defaultProvider"], "amd-gemini")
         self.assertEqual(custom["defaultModel"], "gemini-4-neon")
 
+    def test_neon_is_selectable_through_both_gateway_protocols(self):
+        data = {"llmProxyBaseUrl": "http://proxy.test:1/"}
+        providers = self.render("models.json", data)["providers"]
+        scope = self.render("settings.json", data)["enabledModels"]
+        routes = (
+            ("amd-gemini", "google-generative-ai", "Antigravity/v1beta"),
+            ("amd-gemini-unified", "openai-completions", "Unified/v1"),
+        )
+        for name, api, route in routes:
+            with self.subTest(provider=name):
+                provider = providers[name]
+                self.assertEqual(provider["api"], api)
+                self.assertEqual(provider["baseUrl"], f"http://proxy.test:1/amd-llm-api/{route}")
+                self.assertEqual(provider["apiKey"], "dummy")
+                neon = next((model for model in provider.get("models", [])
+                             if model["id"] == "gemini-4-neon"), {})
+                self.assertIs(neon.get("reasoning"), True)
+                self.assertIn(f"{name}/*", scope)
+        unified = providers["amd-gemini-unified"]
+        self.assertIs(unified["discoverModels"], True)
+        self.assertRegex("gemini-4-neon", unified["modelIdRegex"])
+        self.assertRegex("gemini-4-carbon", unified["modelIdRegex"])
+        self.assertNotRegex("GPT-6.2-Sol", unified["modelIdRegex"])
+
     def test_missing_or_blank_key_omits_deepseek(self):
         for key in (None, "", " \t "):
             with self.subTest(key=key):
@@ -85,7 +109,7 @@ class PiProviderTests(unittest.TestCase):
                 self.assertNotIn(".pi/agent/models.json", managed.splitlines())
                 data["llmProxyBaseUrl"] = "http://proxy.test:1/"
                 providers = self.render("models.json", data)["providers"]
-                self.assertEqual(len(providers), 5)
+                self.assertEqual(len(providers), 6)
                 self.assertNotIn("deepseek", providers)
                 settings = self.render("settings.json", data)
                 self.assertNotIn("deepseek/*", settings["enabledModels"])
@@ -103,14 +127,14 @@ class PiProviderTests(unittest.TestCase):
                     "api": "openai-completions",
                     "apiKey": key,
                 })
-                self.assertEqual(len(providers), 6 if proxy else 1)
+                self.assertEqual(len(providers), 7 if proxy else 1)
                 settings = self.render("settings.json", data)
                 expected_scope = ["deepseek/*"]
                 if proxy:
                     expected_scope = [
                         "amd-anthropic/*", "amd-openai/*",
                         "amd-openai-dvue/*", "amd-openai-pdue/*",
-                        "amd-gemini/*",
+                        "amd-gemini/*", "amd-gemini-unified/*",
                         *expected_scope,
                     ]
                 self.assertEqual(settings["enabledModels"], expected_scope)
