@@ -3,7 +3,7 @@
 
 unsetopt BEEP
 
-# Load Oh My Zsh (installed by setup_dev_environment.sh). Set the theme first so
+# Load Oh My Zsh (installed by chezmoi). Set the theme first so
 # oh-my-zsh.sh loads robbyrussell's git-prompt colours; the custom PROMPT and
 # git prefix below then override the parts we want to differ. The [ -s ] guard
 # keeps a fresh shell working if Oh My Zsh is not installed yet.
@@ -11,6 +11,7 @@ unsetopt BEEP
 export ZSH
 ZSH_THEME="robbyrussell"
 plugins=(vi-mode)
+zstyle ':omz:update' mode disabled
 [ -s "$ZSH/oh-my-zsh.sh" ] && source "$ZSH/oh-my-zsh.sh"
 
 PROMPT="%(!.%{%F{yellow}%}.)$USER @ %{$fg[white]%}%M %{$fg[blue]%}%d"
