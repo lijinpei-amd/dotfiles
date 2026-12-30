@@ -25,7 +25,7 @@ agentSkills:
   # The mattpocock-skills plugin's list, from its .claude-plugin/plugin.json
   # (1.3.2); the repository also holds in-progress and misc skills.
   mattpocock/skills:
-    commit: 255351f0a1d3a3a1b6fcf87200c1110f5e8c5777  # main on 2026-11-30
+    commit: 558baad362af1352fb24c7998d758ba15ed8d581  # main on 2026-12-30
     skills:
       - ask-matt
       - diagnosing-bugs
@@ -56,7 +56,7 @@ agentSkills:
       - writing-for-agents
   # The document-skills plugin.
   anthropics/skills:
-    commit: e4bb5d960d87126ff3b3a8af1a104b7db67560ba  # main on 2026-11-17
+    commit: 719bc4d770751e89b8937629f83a2f87bcdef070  # main on 2026-12-30
     skills:
       - xlsx
       - docx
@@ -66,7 +66,7 @@ agentSkills:
   # submodules (perfetto, opencode, rccl's dependencies) add some 6 minutes to
   # the clone and hold none of these skills.
   ROCm/rocm-systems:
-    commit: 9786a83ee4dca600a3b54b5aae1ddce627d0ad19  # develop on 2026-11-30
+    commit: d1d75bfb022dd200f7fe78182b2663d8fa06bce1  # develop on 2026-12-30
     submodules: false
     skills:
       # projects/rocprofiler-sdk/skills
@@ -85,7 +85,7 @@ agentSkills:
   # loaded using-superpowers into every session: they run when the model picks
   # one or it is called.
   obra/superpowers:
-    commit: 22f0b463e7a5e579904dd6211a520321035526f7  # main on 2026-11-30
+    commit: 522986dabe61efd8bee711a6ffe30df679cf6195  # v7.1.0
     skills:
       - brainstorming
       - diagnosing-superpowers
@@ -105,7 +105,7 @@ agentSkills:
   # The ponytail pi package's skills, without its pi extension, which added
   # ponytail's mode to every pi system prompt and the /ponytail mode command.
   DietrichGebert/ponytail:
-    commit: ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10  # main on 2026-11-30
+    commit: c01848810e995f356b91dfcf5d1d24fa8c5dda67  # main on 2026-12-30
     skills:
       - ponytail
       - ponytail-audit
@@ -114,6 +114,6 @@ agentSkills:
       - ponytail-help
       - ponytail-review
   openclaw/acpx:
-    commit: f052d68b046b7b77207f373a0f16ee345f879c5f  # v0.26.0
+    commit: fc27ed69117d31e378d2246de4e5128c595b7c53  # main on 2026-12-30
     skills:
       - acpx
